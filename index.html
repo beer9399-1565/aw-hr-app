@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b5bd6">
+<meta name="hr-api" content="https://script.google.com/macros/s/AKfycbz1iXIjMyVr44nlYCBiLPvVNsLaUII1GKAZ-X6uFv49ecDCPPOy3MoIeuQzbCb_RQ/exec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="แอปพนักงาน">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<title>แอปพนักงาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Bai+Jamjuree:wght@500;600;700&display=swap" rel="stylesheet">
+<!--
+  แอปพนักงาน · บริษัท เอ ดับเบิลยู ริช 288 จำกัด
+  ไฟล์นี้อยู่ในโปรเจกต์ Apps Script ของบอท LINE (ชื่อไฟล์ emp) เปิดด้วยลิงก์ส่วนตัว  …/exec?u=<รหัส>
+  ข้อมูลทั้งหมดมาจากฟังก์ชัน empApi ใน Bot.gs (ตรวจลิงก์ + รหัสเครื่องทุกครั้ง)
+  เปิดไฟล์นี้ตรง ๆ ในเบราว์เซอร์ = โหมดทดลอง (ข้อมูลตัวอย่าง ไม่ต่อชีต)
+-->
+<style>
+:root{
+  --bg:#f5f5fb;--card:#fff;--ink:#1c1d33;--muted:#62667e;--line:#e9e9f3;
+  --ac:#5b5bd6;--ac-d:#4847c0;--ac-l:#efeffc;
+  --ok:#16a34a;--ok-l:#e8f7ee;--warn:#d97706;--warn-l:#fdf3e3;--bad:#dc2626;--bad-l:#fdecec;
+  --r:16px;--sh:0 1px 2px rgba(40,40,110,.05),0 6px 20px rgba(60,60,160,.07);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Anuphan",system-ui,sans-serif}
+h1,h2,h3,.num{font-family:"Bai Jamjuree","Anuphan",sans-serif;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(96px + var(--safe-b)) max(16px,env(safe-area-inset-right,0px))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:14px}
+.sub{color:var(--muted);font-size:14px}
+.row{display:flex;gap:10px;align-items:center}
+.sp{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.primary:active{background:var(--ac-d)}
+.btn.block{display:flex;width:100%}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--ac)}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--ac-l);color:var(--ac-d);white-space:nowrap}
+.chip.ok{background:var(--ok-l);color:var(--ok)}.chip.warn{background:var(--warn-l);color:var(--warn)}.chip.bad{background:var(--bad-l);color:var(--bad)}.chip.mute{background:#f0f0f5;color:var(--muted)}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.field textarea{min-height:72px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two>*{min-width:0}
+.field input{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none}
+.field input[type=date],.field input[type=time]{display:block}
+.note{font-size:14px;border-radius:12px;padding:10px 12px;background:var(--ac-l);color:var(--ac-d);margin:10px 0}
+.note.warn{background:var(--warn-l);color:#8a4b00}.note.bad{background:var(--bad-l);color:#a11d1d}.note.ok{background:var(--ok-l);color:#11692f}
+/* หัว */
+.top{background:linear-gradient(160deg,var(--ac),var(--ac-d));color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 54px max(16px,env(safe-area-inset-left,0px))}
+.top .in{max-width:520px;margin:0 auto}
+.top small{opacity:.85}
+.top h1{font-size:22px;margin-top:2px}
+.pull{margin-top:-40px}
+/* ปุ่มลงเวลา */
+.clock{font-family:"Bai Jamjuree",sans-serif;font-size:40px;font-weight:700;letter-spacing:.5px}
+.ci-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.ci-btn{min-height:84px;border-radius:14px;border:0;font-weight:700;font-size:18px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ci-btn small{font-weight:500;font-size:13px;opacity:.85}
+.ci-in{background:var(--ac);color:#fff}.ci-out{background:var(--ac-l);color:var(--ac-d)}
+.tl{list-style:none;margin:10px 0 0;padding:0}
+.tl li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.tl li:first-child{border-top:0}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--ac-l);flex:none;font-size:20px}
+/* แท็บล่าง */
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:var(--safe-b);z-index:5}
+.tabs .tin{display:flex;width:100%;max-width:520px}
+.tabs button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-height:60px}
+.tabs button b{font-size:22px;line-height:1.1;font-weight:400}
+.tabs button.on{color:var(--ac);font-weight:600}
+/* วันลา */
+.bal{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.bal .b{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+.bal .b .num{font-size:26px;color:var(--ac-d)}
+.list .it{padding:10px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+/* PIN */
+.pin-dots{display:flex;gap:14px;justify-content:center;margin:18px 0}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ac);display:block}
+.pin-dots i.f{background:var(--ac)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}
+.pad button{min-height:62px;border-radius:16px;border:1px solid var(--line);background:#fff;font:600 24px "Bai Jamjuree",sans-serif;cursor:pointer}
+.pad button:active{background:var(--ac-l)}
+.pad button.x{border:0;background:none;font-size:16px;color:var(--muted)}
+/* หน้าต่างเช็คอิน */
+.sheet{position:fixed;inset:0;background:rgba(20,20,50,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet .box{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + var(--safe-b));max-height:92vh;overflow:auto}
+.step{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.step .n{width:28px;height:28px;border-radius:50%;background:var(--ac-l);color:var(--ac-d);display:grid;place-items:center;font-weight:700;flex:none}
+.step.done .n{background:var(--ok);color:#fff}
+.pose{font-size:22px;font-weight:700;font-family:"Bai Jamjuree",sans-serif;background:var(--warn-l);color:#8a4b00;border-radius:12px;padding:10px 12px;text-align:center;margin:8px 0}
+.preview{width:100%;border-radius:14px;display:block;margin:8px 0;max-height:46vh;object-fit:cover}
+.spin{width:22px;height:22px;border:3px solid var(--ac-l);border-top-color:var(--ac);border-radius:50%;animation:sp 1s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.center{text-align:center}
+.demo-on{padding-top:22px}
+.demo{position:fixed;top:0;left:0;right:0;background:#1c1d33;color:#fff;font-size:12px;text-align:center;padding:3px;z-index:30}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:#1c1d33;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap center" style="padding-top:30vh"><span class="spin"></span><p class="sub">กำลังเปิดแอปพนักงาน…</p></div></div>
+<input type="file" id="cam" accept="image/*" capture="user" hidden>
+<script>
+'use strict';
+/* =================================================================== ตัวช่วย */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const TH_D = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const TH_DFULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const dow = d => new Date(d + 'T00:00:00Z').getUTCDay();
+const thDate = d => { if (!d) return '—'; const p = d.split('-').map(Number); return TH_D[dow(d)] + ' ' + p[2] + ' ' + TH_M[p[1] - 1] + ' ' + String(p[0] + 543).slice(2); };
+const thLong = d => { const p = d.split('-').map(Number); return 'วัน' + TH_DFULL[dow(d)] + 'ที่ ' + p[2] + ' ' + TH_M[p[1] - 1] + ' ' + (p[0] + 543); };
+const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+/** วันที่วันนี้ตามเวลาเครื่อง (ไม่ใช้ toISOString เพราะเป็น UTC) */
+const localDay = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+const fmtDays = n => Number.isInteger(n) ? String(n) : Number(n).toFixed(1).replace(/\.0$/, '');
+const minText = m => { const h = Math.floor(m / 60); return h ? h + ' ชม.' + (m % 60 ? ' ' + (m % 60) + ' นาที' : '') : (m % 60) + ' นาที'; };
+const distText = m => m == null ? '' : m < 1000 ? Math.round(m) + ' ม.' : (m / 1000).toFixed(1) + ' กม.';
+const STATUS = { pending: ['รออนุมัติ', 'warn'], approved: ['อนุมัติแล้ว', 'ok'], rejected: ['ไม่อนุมัติ', 'bad'], cancelled: ['ยกเลิก', 'mute'] };
+const chip = s => { const x = STATUS[s] || [s, 'mute']; return `<span class="chip ${x[1]}">${esc(x[0])}</span>`; };
+const PART = { full: 'เต็มวัน', am: 'ครึ่งวันเช้า', pm: 'ครึ่งวันบ่าย' };
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 3200); }
+function distM(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(x))));
+}
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* โหมดส่วนตัว: ต้องกรอก PIN ทุกครั้ง */ } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+/* =================================================================== ต่อเซิร์ฟเวอร์ (หรือโหมดทดลอง) */
+const GAS = !!(window.google && google.script && google.script.run);
+/* เปิดจากเว็บของบริษัทเอง (ไม่ใช่หน้า script.google.com) → ส่งคำขอไปที่บอทด้วย fetch ไม่แนบคุกกี้ Google ของมือถือ
+   (หน้า script.google.com เปิดไม่ได้ในมือถือบางเครื่องที่ล็อกอิน Google ไว้หลายบัญชี) */
+const API = ((document.querySelector('meta[name="hr-api"]') || {}).content || '').trim();
+const LIVE = GAS || !!API;
+let U = '', DK = '';
+const dkKey = () => 'hr_emp_dk_' + U.slice(0, 12);
+function readU() {
+  return new Promise(res => {
+    if (GAS) google.script.url.getLocation(loc => res((loc && loc.parameter && loc.parameter.u) || ''));
+    else if (API) {
+      // ลิงก์อยู่หลัง # (ไม่ถูกส่งไปเว็บเซิร์ฟเวอร์) · จำไว้ในเครื่อง เผื่อไอคอนหน้าจอโฮมเปิดโดยไม่มีส่วนท้ายลิงก์
+      const u = new URLSearchParams(location.hash.slice(1)).get('u') || new URLSearchParams(location.search).get('u') || '';
+      if (u) store.set('hr_emp_u', u);
+      res(u || store.get('hr_emp_u') || '');
+    }
+    else res(new URLSearchParams(location.search).get('u') || 'demo0000000000000000000000000000000000000000');
+  });
+}
+function call(op, extra) {
+  const req = Object.assign({ u: U, dk: DK, op, ua: navigator.userAgent.slice(0, 80) }, extra || {});
+  return new Promise((res, rej) => {
+    if (!LIVE) return setTimeout(() => { try { res(Demo.api(req)); } catch (e) { rej(e); } }, 350);
+    if (GAS) return google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e)).empApi(req);
+    // text/plain = ไม่มี preflight · credentials omit = ไม่ส่งคุกกี้ Google ของเครื่อง
+    fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ empApi: req }) })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(res, rej);
+  }).then(r => {
+    if (r && r.code === 'auth') { DK = ''; store.del(dkKey()); showPin(true); throw new Error('handled'); }
+    if (r && r.code === 'link') { showDead(r.msg); throw new Error('handled'); }
+    return r;
+  }, e => { throw new Error('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง' + (e && e.message ? ' (' + e.message + ')' : '')); });
+}
+
+/* =================================================================== สถานะแอป */
+let H = null;      // ข้อมูลหน้าแรกจากเซิร์ฟเวอร์
+let TAB = 'home';
+let lastLoad = 0;
+const app = () => $('#app');
+
+async function boot() {
+  if (!LIVE) { document.body.classList.add('demo-on'); document.body.insertAdjacentHTML('afterbegin', '<div class="demo">โหมดทดลอง · ข้อมูลตัวอย่าง ไม่ได้ต่อระบบจริง</div>'); }
+  U = await readU();
+  if (!U) return showDead('ลิงก์ไม่ครบ ขอลิงก์แอปพนักงานจาก HR');
+  DK = store.get(dkKey()) || '';
+  try {
+    const r = await call('hello');
+    if (!r.ok) return showDead(r.msg);
+    if (r.ready && r.home) return enter(r.home);
+    showPin(r.pinSet, r.first);
+  } catch (e) { if (e.message !== 'handled') showRetry(e.message); }
+}
+function showDead(msg) {
+  app().innerHTML = `<div class="wrap" style="padding-top:18vh"><div class="card center"><div style="font-size:44px">🔒</div>
+    <h2 style="margin:6px 0">ใช้ลิงก์นี้ไม่ได้</h2><p class="sub">${esc(msg)}</p>
+    <p class="sub">ติดต่อ HR เพื่อขอลิงก์ใหม่ (HR ส่งให้ทาง LINE ได้)</p></div></div>`;
+}
+function showRetry(msg) {
+  app().innerHTML = `<div class="wrap" style="padding-top:18vh"><div class="card center"><div style="font-size:44px">📶</div>
+    <p>${esc(msg)}</p><button class="btn primary block" id="rt">ลองอีกครั้ง</button></div></div>`;
+  $('#rt').onclick = () => { app().innerHTML = '<div class="wrap center" style="padding-top:30vh"><span class="spin"></span></div>'; boot(); };
+}
+
+/* =================================================================== PIN */
+let pinFirstName = '';
+function showPin(pinSet, first) {
+  if (first) pinFirstName = first;
+  let mode = pinSet ? 'login' : 'new', a = '', first4 = '';
+  const title = () => mode === 'login' ? 'กรอก PIN 4 หลัก' : mode === 'new' ? 'ตั้ง PIN 4 หลักของคุณ' : 'กรอก PIN อีกครั้งเพื่อยืนยัน';
+  app().innerHTML = `<div class="top"><div class="in"><small>แอปพนักงาน</small><h1>${pinFirstName ? 'สวัสดีครับ คุณ' + esc(pinFirstName) : 'ยินดีต้อนรับ'}</h1></div></div>
+  <div class="wrap pull"><div class="card center">
+    <h2 id="pt" style="font-size:20px"></h2>
+    <p class="sub" id="ph"></p>
+    <div class="pin-dots" id="pd"><i></i><i></i><i></i><i></i></div>
+    <div id="pm" class="note bad" hidden></div>
+    <div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button class="x" data-k="c">ล้าง</button><button data-k="0">0</button><button class="x" data-k="b">⌫</button></div>
+    <p class="sub" style="margin-top:14px">ลืม PIN? แจ้ง HR ให้รีเซ็ต</p>
+  </div></div>`;
+  const paint = () => {
+    $('#pt').textContent = title();
+    $('#ph').textContent = mode === 'login' ? 'เครื่องนี้ยังไม่เคยเข้า (หรือถูกออกจากระบบ)' : 'ใช้ตอนเปิดแอปบนเครื่องใหม่ · ห้ามบอกใคร · ห้ามใช้ 1234 / 0000';
+    [...$('#pd').children].forEach((el, i) => el.classList.toggle('f', i < a.length));
+  };
+  const err = m => { const el = $('#pm'); el.textContent = m; el.hidden = !m; };
+  let busy = false;
+  const done = async () => {
+    if (mode === 'new') {
+      if (/^(\d)\1{3}$/.test(a) || '0123456789012'.includes(a) || '9876543210987'.includes(a)) { a = ''; err('PIN นี้เดาง่ายเกินไป (เลขซ้ำหรือเรียงกัน) เลือกใหม่ครับ'); return paint(); }
+      first4 = a; a = ''; mode = 'confirm'; err(''); return paint();
+    }
+    if (mode === 'confirm' && a !== first4) { a = ''; first4 = ''; mode = 'new'; err('PIN สองครั้งไม่ตรงกัน ตั้งใหม่อีกครั้ง'); return paint(); }
+    busy = true; $('#pad').style.opacity = .5;
+    try {
+      const r = await call(mode === 'login' ? 'login' : 'setPin', { pin: a });
+      if (!r.ok) {
+        a = ''; if (mode === 'confirm') { mode = 'new'; first4 = ''; }
+        if (r.code === 'pin' && /ตั้ง PIN ไว้แล้ว/.test(r.msg)) mode = 'login';
+        err(r.msg); paint(); return;
+      }
+      DK = r.dk; store.set(dkKey(), DK);
+      enter(r.home, true);
+    } catch (e) { if (e.message !== 'handled') { a = ''; err(e.message); paint(); } }
+    finally { busy = false; const p = $('#pad'); if (p) p.style.opacity = 1; }
+  };
+  $('#pad').onclick = e => {
+    const k = e.target.closest('button') && e.target.closest('button').dataset.k;
+    if (!k || busy) return;
+    if (k === 'c') a = ''; else if (k === 'b') a = a.slice(0, -1); else if (a.length < 4) a += k;
+    paint();
+    if (a.length === 4) done();
+  };
+  paint();
+}
+
+/* =================================================================== หน้าหลัก */
+function enter(home, fresh) {
+  H = home; lastLoad = Date.now();
+  render();
+  if (fresh) toast('เข้าสู่ระบบแล้ว เครื่องนี้จะจำไว้');
+}
+async function reload(quiet) {
+  try { const r = await call('home'); if (r.ok) { H = r; lastLoad = Date.now(); render(); } else if (!quiet) toast(r.msg); }
+  catch (e) { if (e.message !== 'handled' && !quiet) toast(e.message); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && H && Date.now() - lastLoad > 60000) reload(true); });
+
+function render() {
+  const e = H.emp;
+  const hour = new Date().getHours();
+  const hi = hour < 12 ? 'อรุณสวัสดิ์' : hour < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
+  app().innerHTML = `<div class="top"><div class="in"><div class="row"><div class="sp"><small>${esc(H.company || 'แอปพนักงาน')}</small>
+      <h1>${esc(hi)} คุณ${esc(e.nickname || e.firstName)}</h1><small>${esc(thLong(H.today))}</small></div>
+      <button class="btn ghost" id="menuBtn" style="color:#fff;min-height:40px;padding:0 8px" aria-label="เมนู">⋯</button></div></div></div>
+    <div class="wrap pull" id="view"></div>
+    <nav class="tabs"><div class="tin">
+      ${[['home', '🏠', 'หน้าแรก'], ['leave', '🌴', 'ลา'], ['ot', '⏱️', 'OT'], ['hist', '🗓️', 'ประวัติ']].map(([k, i, t]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}"><b>${i}</b>${t}</button>`).join('')}
+    </div></nav>`;
+  $('.tabs').onclick = ev => { const b = ev.target.closest('[data-tab]'); if (b) { TAB = b.dataset.tab; render(); window.scrollTo(0, 0); } };
+  $('#menuBtn').onclick = showMenu;
+  ({ home: viewHome, leave: viewLeave, ot: viewOt, hist: viewHist })[TAB]();
+}
+
+function viewHome() {
+  const d = H.day, sh = d.shift;
+  const last = H.ci.filter(c => c.status !== 'rejected')[0];
+  const workDay = d.kind === 'work' || d.kind === 'unscheduled';
+  const dayChip = d.leave ? `<span class="chip warn">ลา: ${esc(d.leave)}</span>` : d.holiday ? `<span class="chip ok">วันหยุด: ${esc(d.holiday)}</span>` : workDay ? '<span class="chip">วันทำงาน</span>' : `<span class="chip ok">${esc(d.kindText || 'วันหยุด')}</span>`;
+  const hint = !last || (last.kind === 'out' && last.date !== H.today) ? 'ยังไม่ได้ลงเวลาเข้างานวันนี้' : last.kind === 'in' ? 'เข้างานแล้วเมื่อ ' + last.time + ' น. · อย่าลืมกดออกงานตอนเลิกงาน' : 'ออกงานแล้วเมื่อ ' + last.time + ' น.';
+  $('#view').innerHTML = `
+    <section class="card">
+      <div class="row"><div class="sp"><div class="sub">เวลาตอนนี้</div><div class="clock num" id="clk"></div></div>${dayChip}</div>
+      <div class="sub">เวลางาน${sh.name ? ' (' + esc(sh.name) + ')' : ''} ${esc(sh.start)}–${esc(sh.end)} น.${sh.overnight ? ' (เลิกงานวันถัดไป)' : ''}</div>
+      ${H.ciReady ? `<div class="ci-btns">
+        <button class="ci-btn ci-in" data-ci="in">🟢 เข้างาน<small>ถ่ายรูป + ตำแหน่ง</small></button>
+        <button class="ci-btn ci-out" data-ci="out">🔴 ออกงาน<small>ถ่ายรูป + ตำแหน่ง</small></button></div>
+        <p class="sub" style="margin:10px 0 0">${esc(hint)}</p>`
+      : '<div class="note warn">ยังเช็คอินไม่ได้ HR ยังไม่ได้ตั้งจุดเช็คอิน</div>'}
+    </section>
+    <section class="card"><h3 style="font-size:17px">ลงเวลาล่าสุด</h3>
+      ${H.ci.length ? `<ul class="tl">${H.ci.slice(0, 6).map(ciItem).join('')}</ul>` : '<p class="sub" style="margin:8px 0 0">ยังไม่มีรายการวันนี้</p>'}
+    </section>
+    ${a2hsCard()}
+    <section class="card"><div class="row"><h3 class="sp" style="font-size:17px">คำขอล่าสุด</h3><button class="btn ghost" data-go="leave" style="min-height:36px">ดูทั้งหมด</button></div>
+      ${reqList(H.leaves.slice(0, 2).map(l => ({ t: '🌴 ' + l.type + ' ' + fmtDays(l.days) + ' วัน', d: rangeText(l), s: l.status, no: l.no }))
+        .concat(H.ots.slice(0, 2).map(o => ({ t: '⏱️ OT ' + minText(o.mins), d: thDate(o.date) + ' ' + o.start + '–' + o.end, s: o.status, no: o.no }))))}
+    </section>`;
+  tick();
+  $('#view').onclick = ev => {
+    const c = ev.target.closest('[data-ci]'); if (c) return startCi(c.dataset.ci);
+    const g = ev.target.closest('[data-go]'); if (g) { TAB = g.dataset.go; render(); }
+    const x = ev.target.closest('[data-a2hs]'); if (x) { store.set('hr_emp_a2hs', '1'); x.closest('section').remove(); }
+  };
+}
+let clkTimer = 0;
+function tick() {
+  clearInterval(clkTimer);
+  const f = () => { const el = $('#clk'); if (!el) return clearInterval(clkTimer); const t = new Date(); el.textContent = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
+  f(); clkTimer = setInterval(f, 10000);
+}
+function ciItem(c) {
+  const flag = c.status === 'rejected' ? `<span class="chip bad">ไม่นับ</span>` : c.inArea ? '<span class="chip ok">ในพื้นที่</span>' : '<span class="chip warn">นอกพื้นที่</span>';
+  return `<li><div class="ico">${c.kind === 'in' ? '🟢' : '🔴'}</div><div class="sp"><b>${c.kind === 'in' ? 'เข้างาน' : 'ออกงาน'} ${esc(c.time)} น.</b>
+    <div class="sub">${esc(thDate(c.date))}${c.siteName ? ' · ' + esc(c.siteName) : ''}${c.dist != null ? ' · ห่าง ' + esc(distText(c.dist)) : ''}${c.reviewNote ? ' · ' + esc(c.reviewNote) : ''}</div></div>${flag}</li>`;
+}
+const rangeText = l => l.from === l.to ? thDate(l.from) + (l.part !== 'full' ? ' (' + PART[l.part] + ')' : '') : thDate(l.from) + ' – ' + thDate(l.to);
+function reqList(items) {
+  if (!items.length) return '<p class="sub" style="margin:8px 0 0">ยังไม่มีคำขอ</p>';
+  return `<div class="list">${items.map(i => `<div class="it"><div class="row"><b class="sp">${esc(i.t)}</b>${chip(i.s)}</div><div class="sub">${esc(i.d)}${i.no ? ' · ' + esc(i.no) : ''}${i.by ? ' · ' + esc(i.by) : ''}${i.why ? ' · เหตุผล: ' + esc(i.why) : ''}</div></div>`).join('')}</div>`;
+}
+/* วิธีเพิ่มไปหน้าจอโฮม (ซ่อนได้) */
+function a2hsCard() {
+  const standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (standalone || store.get('hr_emp_a2hs')) return '';
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inLine = /\bLine[\/]/i.test(ua);
+  return `<section class="card" style="background:var(--ac-l);border-color:#dcdcf7">
+    <div class="row"><b class="sp">📲 เพิ่มแอปนี้ไว้ที่หน้าจอโฮม</b><button class="btn ghost" data-a2hs style="min-height:36px">ซ่อน</button></div>
+    ${inLine ? '<p class="note warn" style="margin:8px 0">ตอนนี้เปิดอยู่ใน LINE ให้กด ⋯ มุมขวาบน → "เปิดในเบราว์เซอร์" ก่อน</p>' : ''}
+    <p class="sub" style="margin:6px 0 0">${ios ? 'iPhone: กดปุ่มแชร์ <b>⬆️</b> ด้านล่าง → เลื่อนหา <b>"เพิ่มไปยังหน้าจอโฮม"</b> → เพิ่ม' : 'Android: กด <b>⋮</b> มุมขวาบน → <b>"เพิ่มลงในหน้าจอหลัก"</b> → เพิ่ม'}
+    · ครั้งแรกที่เปิดจากหน้าจอโฮม อาจต้องกรอก PIN อีกครั้ง</p></section>`;
+}
+function showMenu() {
+  sheet(`<h2 style="font-size:19px;margin-bottom:6px">${esc(H.emp.firstName + ' ' + H.emp.lastName)}</h2>
+    <p class="sub" style="margin:0 0 12px">${esc(H.emp.code)}${H.emp.position ? ' · ' + esc(H.emp.position) : ''}${H.emp.dept ? ' · ' + esc(H.emp.dept) : ''}</p>
+    <button class="btn block" id="mRe">🔄 โหลดข้อมูลใหม่</button>
+    <button class="btn block" id="mA2" style="margin-top:8px">📲 วิธีเพิ่มไปหน้าจอโฮม</button>
+    <button class="btn block" id="mOut" style="margin-top:8px;color:var(--bad)">ออกจากระบบบนเครื่องนี้</button>
+    <p class="sub" style="margin:12px 0 0">🔒 แอปนี้ไม่แสดงเงินเดือนหรือข้อมูลส่วนตัวอื่น · ลิงก์เป็นของคุณคนเดียว ห้ามส่งต่อ</p>
+    <button class="btn ghost block" data-close style="margin-top:6px">ปิด</button>`, box => {
+    $('#mRe', box).onclick = () => { closeSheet(); reload(); };
+    $('#mA2', box).onclick = () => { store.del('hr_emp_a2hs'); closeSheet(); TAB = 'home'; render(); };
+    $('#mOut', box).onclick = async () => {
+      $('#mOut', box).disabled = true;
+      try { await call('logout'); } catch (e) { /* ออกฝั่งเครื่องก็พอ */ }
+      store.del(dkKey()); DK = ''; closeSheet(); showPin(true, H.emp.firstName);
+    };
+  });
+}
+
+/* =================================================================== หน้าต่างล่าง */
+function sheet(html, init, onClose) {
+  closeSheet();
+  const el = document.createElement('div'); el.className = 'sheet'; el.id = 'sheet';
+  el.innerHTML = `<div class="box" role="dialog">${html}</div>`;
+  el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('[data-close]')) { closeSheet(); if (onClose) onClose(); } });
+  document.body.appendChild(el);
+  if (init) init(el.firstChild);
+  return el.firstChild;
+}
+function closeSheet() { const s = $('#sheet'); if (s) s.remove(); }
+
+/* =================================================================== เช็คอิน: ท่า → ตำแหน่ง → เซลฟี่ → บันทึก */
+let CI = null;
+async function startCi(kind) {
+  CI = { kind, nonce: '', pose: '', sites: [], pos: null, photo: '', age: 0, saving: false };
+  const box = sheet(`<h2 style="font-size:20px">${kind === 'in' ? '🟢 เข้างาน' : '🔴 ออกงาน'}</h2><div id="ciBody" class="center" style="padding:24px 0"><span class="spin"></span></div>`, null, () => { CI = null; });
+  try {
+    const r = await call('ciStart', { kind });
+    if (!CI) return;
+    if (!r.ok) { $('#ciBody', box).innerHTML = `<div class="note bad">${esc(r.msg)}</div><button class="btn block" data-close>ปิด</button>`; return; }
+    Object.assign(CI, { nonce: r.nonce, pose: r.pose, sites: r.sites || [] });
+    paintCi(); getLoc();
+  } catch (e) { if (e.message !== 'handled' && $('#ciBody')) $('#ciBody').innerHTML = `<div class="note bad">${esc(e.message)}</div><button class="btn block" data-close>ปิด</button>`; }
+}
+function nearest() {
+  if (!CI.pos || !CI.sites.length) return null;
+  let best = null;
+  CI.sites.forEach(s => { const d = distM({ lat: s.lat, lng: s.lng }, CI.pos); if (!best || d - s.radius < best.d - best.s.radius) best = { s, d }; });
+  return best;
+}
+function paintCi(msg) {
+  const body = $('#ciBody'); if (!body || !CI) return;
+  body.className = '';
+  const n = nearest();
+  const locTxt = CI.pos ? (n ? (n.d <= n.s.radius ? `<span class="chip ok">ในพื้นที่</span> ${esc(n.s.name)} · ห่าง ${esc(distText(n.d))}` : `<span class="chip warn">นอกพื้นที่</span> ห่าง ${esc(n.s.name)} ${esc(distText(n.d))} (บันทึกได้ แต่ HR จะตรวจ)`) : 'ได้ตำแหน่งแล้ว')
+    + `<div class="sub">ความแม่นยำ ±${Math.round(CI.pos.acc || 0)} ม.</div>` : CI.locErr ? `<div class="note bad" style="margin:4px 0">${CI.locErr}</div><button class="btn block" id="ciLoc">📍 ลองอ่านตำแหน่งอีกครั้ง</button>${LIVE ? '' : '<button class="btn ghost block" id="ciFake">ใช้ตำแหน่งตัวอย่าง (โหมดทดลอง)</button>'}`
+    : '<span class="spin" style="vertical-align:middle"></span> กำลังอ่านตำแหน่ง GPS…';
+  body.innerHTML = `
+    <div class="step ${CI.pos ? 'done' : ''}"><div class="n">${CI.pos ? '✓' : '1'}</div><div class="sp"><b>ตำแหน่งของคุณ</b><div>${locTxt}</div></div></div>
+    <div class="step ${CI.photo ? 'done' : ''}"><div class="n">${CI.photo ? '✓' : '2'}</div><div class="sp"><b>ถ่ายเซลฟี่หน้าตัวเอง พร้อมทำท่านี้</b>
+      <div class="pose">${esc(CI.pose)}</div>
+      ${CI.photo ? `<img class="preview" src="${CI.photo}" alt="รูปที่ถ่าย">` : ''}
+      <button class="btn ${CI.photo ? '' : 'primary'} block" id="ciCam">📷 ${CI.photo ? 'ถ่ายใหม่' : 'เปิดกล้องถ่ายรูป'}</button>
+      <div class="sub" style="margin-top:4px">ต้องถ่ายตอนนี้เท่านั้น รูปเก่าหรือรูปที่เคยใช้แล้วระบบไม่รับ</div></div></div>
+    ${msg ? `<div class="note ${msg.ok ? 'ok' : 'bad'}">${esc(msg.t)}</div>` : ''}
+    <button class="btn primary block" id="ciSave" style="margin-top:12px" ${CI.pos && CI.photo && !CI.saving ? '' : 'disabled'}>${CI.saving ? '<span class="spin" style="border-color:#fff3;border-top-color:#fff"></span> กำลังบันทึก…' : 'บันทึก' + (CI.kind === 'in' ? 'เข้างาน' : 'ออกงาน')}</button>
+    <button class="btn ghost block" data-close>ยกเลิก</button>`;
+  const cam = $('#ciCam'); if (cam) cam.onclick = () => { const f = $('#cam'); f.value = ''; f.click(); };
+  const rl = $('#ciLoc'); if (rl) rl.onclick = () => { CI.locErr = ''; paintCi(); getLoc(); };
+  const fk = $('#ciFake'); if (fk) fk.onclick = () => { const s = CI.sites[0] || { lat: 13.7563, lng: 100.5018 }; CI.pos = { lat: s.lat + 0.0002, lng: s.lng + 0.0001, acc: 15 }; CI.locErr = ''; paintCi(); };
+  $('#ciSave').onclick = saveCi;
+}
+function getLoc() {
+  if (!navigator.geolocation) { CI.locErr = 'มือถือนี้อ่านตำแหน่งไม่ได้'; return paintCi(); }
+  navigator.geolocation.getCurrentPosition(p => {
+    if (!CI) return;
+    CI.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; CI.locErr = ''; paintCi();
+  }, err => {
+    if (!CI) return;
+    const ios = /iPhone|iPad/.test(navigator.userAgent);
+    CI.locErr = err.code === 1
+      ? 'ยังไม่ได้อนุญาตให้อ่านตำแหน่ง<br>' + (ios ? 'iPhone: ตั้งค่า → ความเป็นส่วนตัวและความปลอดภัย → บริการหาตำแหน่ง → เปิด และเลือก Safari/Chrome เป็น "ขณะใช้แอป"' : 'Android: แตะไอคอนหน้าที่อยู่เว็บ → สิทธิ์ → ตำแหน่ง → อนุญาต และเปิด GPS ของเครื่อง')
+      : err.code === 3 ? 'อ่านตำแหน่งนานเกินไป ลองออกไปที่โล่งหรือเปิด GPS แล้วลองใหม่' : 'อ่านตำแหน่งไม่ได้ เปิด GPS แล้วลองใหม่';
+    paintCi();
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+$('#cam').addEventListener('change', async ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f || !CI) return;
+  const age = Date.now() - (f.lastModified || 0);
+  if (age > 10 * 60000) { CI.photo = ''; return paintCi({ t: 'รูปนี้ไม่ได้ถ่ายตอนนี้ กด "เปิดกล้องถ่ายรูป" แล้วถ่ายใหม่' }); }
+  try { CI.photo = await shrink(f); CI.age = Math.max(0, age); CI.shotAt = Date.now(); paintCi(); }
+  catch (e) { paintCi({ t: 'อ่านรูปไม่ได้ ลองถ่ายใหม่' }); }
+});
+/** ย่อรูปให้ด้านยาวไม่เกิน 1024 px เป็น JPEG (ส่งเร็ว ประหยัดเน็ต) */
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+async function saveCi() {
+  if (!CI || CI.saving || !CI.pos || !CI.photo) return;
+  CI.saving = true; paintCi();
+  try {
+    const r = await call('ciSubmit', { nonce: CI.nonce, lat: CI.pos.lat, lng: CI.pos.lng, acc: CI.pos.acc, photo: CI.photo, age: CI.age + (Date.now() - (CI.shotAt || Date.now())) });
+    if (!CI) return;
+    CI.saving = false;
+    if (r.ok) {
+      const s = r.saved; closeSheet(); CI = null;
+      H = r.home; lastLoad = Date.now(); TAB = 'home'; render();
+      sheet(`<div class="center"><div style="font-size:52px">✅</div><h2>บันทึก${s.kind === 'in' ? 'เข้างาน' : 'ออกงาน'}แล้ว</h2>
+        <p class="clock num" style="margin:4px 0">${esc(s.time)} น.</p><p class="sub">${esc(thDate(s.date))}${s.siteName ? ' · ' + esc(s.siteName) : ''}</p>
+        ${s.inArea ? '<span class="chip ok">ในพื้นที่</span>' : '<div class="note warn">⚠ นอกพื้นที่ — HR จะตรวจรูปและตำแหน่ง</div>'}
+        <button class="btn primary block" data-close style="margin-top:14px">ตกลง</button></div>`);
+      return;
+    }
+    if (r.code === 'photo') { CI.photo = ''; return paintCi({ t: r.msg }); }
+    if (r.code === 'loc') { CI.pos = null; paintCi({ t: r.msg }); return getLoc(); }
+    if (r.code === 'expired') { $('#ciBody').innerHTML = `<div class="note bad">${esc(r.msg)}</div><button class="btn primary block" id="ciAgain">เริ่มใหม่</button>`; $('#ciAgain').onclick = () => startCi(CI.kind); return; }
+    paintCi({ t: r.msg });
+  } catch (e) { if (CI) { CI.saving = false; if (e.message !== 'handled') paintCi({ t: e.message }); } }
+}
+
+/* =================================================================== ลา */
+function viewLeave() {
+  const y = Number(H.year) + 543;
+  const types = H.balance.filter(b => !b.notYet);
+  $('#view').innerHTML = `
+    <section class="card"><h3 style="font-size:17px;margin-bottom:10px">วันลาคงเหลือ ปี ${y}</h3>
+      <div class="bal">${H.balance.map(b => `<div class="b"><div class="sub">${esc(b.name)}</div>
+        ${b.notYet ? `<div class="sub" style="margin-top:6px">ใช้ได้ตั้งแต่ ${esc(thDate(b.eligibleFrom))}</div>` : b.paidAll ? `<div class="num">ไม่จำกัด</div><div class="sub">ใช้ไป ${fmtDays(b.used)} วัน</div>`
+          : `<div class="num">${fmtDays(b.remaining)}<small style="font-size:14px;color:var(--muted)"> / ${fmtDays(b.quota)} วัน</small></div><div class="sub">ใช้ไป ${fmtDays(b.used)}${b.pending ? ' · รออนุมัติ ' + fmtDays(b.pending) : ''}${b.unpaid ? ' · ไม่รับค่าจ้าง ' + fmtDays(b.unpaid) : ''}</div>`}
+      </div>`).join('')}</div></section>
+    <section class="card"><h3 style="font-size:17px;margin-bottom:10px">ยื่นใบลา</h3>
+      <form id="lf" novalidate>
+        <label class="field"><span>ประเภทการลา</span><select name="typeId" required>${types.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>
+        <label class="field"><span>ลาแบบ</span><select name="part"><option value="full">เต็มวัน</option><option value="am">ครึ่งวันเช้า</option><option value="pm">ครึ่งวันบ่าย</option></select></label>
+        <div class="two"><label class="field"><span>ตั้งแต่วันที่</span><input type="date" name="from" required min="${esc(H.limits.leaveFrom)}" value="${esc(H.today)}"></label>
+          <label class="field" id="toF"><span>ถึงวันที่</span><input type="date" name="to" required min="${esc(H.limits.leaveFrom)}" value="${esc(H.today)}"></label></div>
+        <label class="field"><span>เหตุผล (สั้น ๆ)</span><textarea name="reason" maxlength="200" placeholder="เช่น ไปหาหมอ / ธุระที่อำเภอ"></textarea></label>
+        <div id="lmsg"></div>
+        <button class="btn primary block" type="submit">ตรวจใบลาก่อนส่ง</button>
+      </form></section>
+    <section class="card"><h3 style="font-size:17px">ใบลาของฉัน</h3>
+      ${reqList(H.leaves.map(l => ({ t: l.type + ' ' + fmtDays(l.days) + ' วัน', d: rangeText(l), s: l.status, no: l.no, by: l.decidedBy && l.status !== 'pending' ? 'โดย ' + l.decidedBy : '', why: l.reason })))}</section>`;
+  const f = $('#lf');
+  const sync = () => { const half = f.part.value !== 'full'; $('#toF').hidden = half; if (half || f.to.value < f.from.value) f.to.value = f.from.value; f.to.min = f.from.value; };
+  f.part.onchange = sync; f.from.onchange = sync; sync();
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const data = { typeId: f.typeId.value, part: f.part.value, from: f.from.value, to: f.part.value === 'full' ? f.to.value : f.from.value, reason: f.reason.value.trim() };
+    if (!data.from || !data.typeId) return ($('#lmsg').innerHTML = '<div class="note bad">เลือกประเภทและวันที่ก่อน</div>');
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      const r = await call('leaveCheck', data);
+      if (!r.ok) { $('#lmsg').innerHTML = `<div class="note bad">${esc(r.msg)}</div>`; return; }
+      $('#lmsg').innerHTML = '';
+      confirmLeave(data, r.preview);
+    } catch (e) { if (e.message !== 'handled') $('#lmsg').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+    finally { btn.disabled = false; }
+  };
+}
+function confirmLeave(data, p) {
+  sheet(`<h2 style="font-size:20px;margin-bottom:8px">ตรวจใบลาก่อนส่ง</h2>
+    <div class="list">
+      <div class="it"><div class="sub">ประเภท</div><b>${esc(p.type)}</b></div>
+      <div class="it"><div class="sub">วันที่ลา</div><b>${esc(p.from === p.to ? thDate(p.from) + (p.part !== 'full' ? ' (' + p.partText + ')' : '') : thDate(p.from) + ' – ' + thDate(p.to))}</b> · นับ ${fmtDays(p.days)} วัน${p.calendarDays ? ' (นับวันหยุดด้วย)' : ''}</div>
+      <div class="it"><div class="sub">ค่าจ้าง</div>${esc(p.pay)}</div>
+      ${p.reason ? `<div class="it"><div class="sub">เหตุผล</div>${esc(p.reason)}</div>` : ''}
+      <div class="it"><div class="sub">ผู้อนุมัติ</div>${p.head ? 'คุณ' + esc(p.head) + ' (หัวหน้า) ได้แจ้งเตือนทาง LINE' : 'HR'}</div>
+    </div>
+    ${p.unpaid ? `<div class="note warn">⚠ เกินวันลาที่ได้ค่าจ้าง ${fmtDays(p.unpaid)} วัน ส่วนนี้นับเป็น "ลาไม่รับค่าจ้าง"</div>` : ''}
+    ${p.medCert ? `<div class="note">📄 ${esc(p.medCert)}</div>` : ''}
+    <div id="cmsg"></div>
+    <button class="btn primary block" id="lgo">ยืนยันส่งใบลา</button>
+    <button class="btn ghost block" data-close>แก้ไข</button>`, box => {
+    const go = $('#lgo', box);
+    go.onclick = async () => {
+      go.disabled = true; go.innerHTML = '<span class="spin" style="border-color:#fff3;border-top-color:#fff"></span> กำลังส่ง…';
+      try {
+        const r = await call('leaveSubmit', data);
+        if (!r.ok) { $('#cmsg', box).innerHTML = `<div class="note bad">${esc(r.msg)}</div>`; go.disabled = false; go.textContent = 'ยืนยันส่งใบลา'; return; }
+        H = r.home; lastLoad = Date.now(); render();
+        sheet(`<div class="center"><div style="font-size:52px">📨</div><h2>ส่งใบลา ${esc(r.no)} แล้ว</h2>
+          <p class="sub">${r.head ? 'แจ้งคุณ' + esc(r.head) + ' (หัวหน้า) ให้อนุมัติแล้ว' : 'HR จะเป็นผู้ตรวจอนุมัติ'} · ผลการอนุมัติจะแจ้งทาง LINE</p>
+          ${r.sick ? '<div class="note">📄 อย่าลืมส่งใบรับรองแพทย์ให้ HR (ถ้าไม่มีให้ชี้แจงอาการ)</div>' : ''}
+          <button class="btn primary block" data-close>ตกลง</button></div>`);
+      } catch (e) { if (e.message !== 'handled') { $('#cmsg', box).innerHTML = `<div class="note bad">${esc(e.message)}</div>`; go.disabled = false; go.textContent = 'ยืนยันส่งใบลา'; } }
+    };
+  });
+}
+
+/* =================================================================== OT */
+function viewOt() {
+  $('#view').innerHTML = `
+    <section class="card"><h3 style="font-size:17px;margin-bottom:4px">ขอทำ OT</h3>
+      <p class="sub" style="margin:0 0 10px">OT จ่ายเฉพาะที่หัวหน้าอนุมัติแล้วเท่านั้น · สแกนออกช้าเองไม่นับเป็น OT</p>
+      <form id="of" novalidate>
+        <label class="field"><span>วันที่ทำ OT</span><input type="date" name="date" required min="${esc(H.limits.otFrom)}" max="${esc(H.limits.otTo)}" value="${esc(H.today)}"></label>
+        <div class="two"><label class="field"><span>เริ่ม</span><input type="time" name="start" required value="${esc(H.limits.defaultOtStart || '17:00')}"></label>
+          <label class="field"><span>ถึง</span><input type="time" name="end" required></label></div>
+        <p class="sub" style="margin:-4px 0 10px">ถ้าเลยเที่ยงคืน ใส่เวลาของวันถัดไปได้เลย (เช่น 01:00)</p>
+        <label class="field"><span>ทำงานอะไร</span><textarea name="reason" maxlength="200" placeholder="เช่น แพ็กของออเดอร์ด่วน"></textarea></label>
+        <div id="omsg"></div>
+        <button class="btn primary block" type="submit">ตรวจคำขอก่อนส่ง</button>
+      </form></section>
+    <section class="card"><h3 style="font-size:17px">คำขอ OT ของฉัน</h3>
+      ${reqList(H.ots.map(o => ({ t: 'OT ' + minText(o.mins), d: thDate(o.date) + ' ' + o.start + '–' + o.end, s: o.status, no: o.no, by: o.decidedBy && o.status !== 'pending' ? 'โดย ' + o.decidedBy : '', why: o.reason })))}</section>`;
+  const f = $('#of');
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const data = { date: f.date.value, start: f.start.value, end: f.end.value, reason: f.reason.value.trim() };
+    if (!data.date || !data.start || !data.end) return ($('#omsg').innerHTML = '<div class="note bad">ใส่วันที่และเวลาให้ครบ</div>');
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      const r = await call('otCheck', data);
+      if (!r.ok) { $('#omsg').innerHTML = `<div class="note bad">${esc(r.msg)}</div>`; return; }
+      $('#omsg').innerHTML = ''; confirmOt(data, r.preview);
+    } catch (e) { if (e.message !== 'handled') $('#omsg').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+    finally { btn.disabled = false; }
+  };
+}
+function confirmOt(data, p) {
+  sheet(`<h2 style="font-size:20px;margin-bottom:8px">ตรวจคำขอ OT</h2>
+    <div class="list">
+      <div class="it"><div class="sub">วันที่</div><b>${esc(thDate(p.date))}</b>${p.dayText ? ' · ' + esc(p.dayText) : ''}</div>
+      <div class="it"><div class="sub">เวลา</div><b>${esc(p.start)}–${esc(p.end)} น.</b>${p.nextDay ? ' (ถึงวันถัดไป)' : ''} · รวม ${esc(minText(p.mins))}${p.breakMinutes ? ' (หักพัก ' + p.breakMinutes + ' นาที)' : ''}</div>
+      ${p.reason ? `<div class="it"><div class="sub">งาน</div>${esc(p.reason)}</div>` : ''}
+      <div class="it"><div class="sub">ผู้อนุมัติ</div>${p.head ? 'คุณ' + esc(p.head) + ' (หัวหน้า) ได้แจ้งเตือนทาง LINE' : 'HR'}</div>
+    </div>
+    <div id="cmsg"></div>
+    <button class="btn primary block" id="ogo">ยืนยันส่งคำขอ</button>
+    <button class="btn ghost block" data-close>แก้ไข</button>`, box => {
+    const go = $('#ogo', box);
+    go.onclick = async () => {
+      go.disabled = true; go.innerHTML = '<span class="spin" style="border-color:#fff3;border-top-color:#fff"></span> กำลังส่ง…';
+      try {
+        const r = await call('otSubmit', data);
+        if (!r.ok) { $('#cmsg', box).innerHTML = `<div class="note bad">${esc(r.msg)}</div>`; go.disabled = false; go.textContent = 'ยืนยันส่งคำขอ'; return; }
+        H = r.home; lastLoad = Date.now(); render();
+        sheet(`<div class="center"><div style="font-size:52px">📨</div><h2>ส่งคำขอ ${esc(r.no)} แล้ว</h2>
+          <p class="sub">${r.head ? 'แจ้งคุณ' + esc(r.head) + ' (หัวหน้า) แล้ว' : 'HR จะเป็นผู้ตรวจอนุมัติ'} · ผลการอนุมัติจะแจ้งทาง LINE</p>
+          <button class="btn primary block" data-close>ตกลง</button></div>`);
+      } catch (e) { if (e.message !== 'handled') { $('#cmsg', box).innerHTML = `<div class="note bad">${esc(e.message)}</div>`; go.disabled = false; go.textContent = 'ยืนยันส่งคำขอ'; } }
+    };
+  });
+}
+
+/* =================================================================== ประวัติลงเวลา */
+async function viewHist() {
+  $('#view').innerHTML = '<section class="card center"><span class="spin"></span></section>';
+  try {
+    const r = await call('history');
+    if (TAB !== 'hist' || !$('#view')) return;
+    if (!r.ok) { $('#view').innerHTML = `<section class="card"><div class="note bad">${esc(r.msg)}</div></section>`; return; }
+    const by = {};
+    r.ci.forEach(c => { (by[c.date] = by[c.date] || []).push(c); });
+    const days = Object.keys(by).sort().reverse();
+    $('#view').innerHTML = `<section class="card"><h3 style="font-size:17px">ลงเวลาย้อนหลัง 31 วัน</h3>
+      <p class="sub" style="margin:2px 0 0">เฉพาะที่ลงผ่านแอป/LINE · เวลาจากเครื่องสแกนนิ้วดูกับ HR</p>
+      ${days.length ? days.map(d => `<div style="margin-top:12px"><b>${esc(thDate(d))}</b><ul class="tl">${by[d].slice().sort((a, b) => a.time < b.time ? -1 : 1).map(ciItem).join('')}</ul></div>`).join('') : '<p class="sub">ยังไม่มีรายการ</p>'}
+    </section>`;
+  } catch (e) { if (e.message !== 'handled' && $('#view')) $('#view').innerHTML = `<section class="card"><div class="note bad">${esc(e.message)}</div></section>`; }
+}
+
+/* =================================================================== โหมดทดลอง (เปิดไฟล์ตรง ๆ) */
+const Demo = {
+  db: null,
+  init() {
+    if (this.db) return;
+    const t = localDay();
+    this.db = {
+      pinHash: store.get('hr_emp_demo_pin') || '', devices: JSON.parse(store.get('hr_emp_demo_dev') || '[]'), n: 0,
+      emp: { firstName: 'สมชาย', lastName: 'ใจดี', nickname: 'ชาย', code: 'EMP001', position: 'พนักงานคลังสินค้า', dept: 'คลังสินค้า' },
+      sites: [{ name: 'โกดังหลัก', lat: 13.7563, lng: 100.5018, radius: 150 }],
+      ci: [{ kind: 'in', date: addDays(t, -1), time: '07:52', inArea: true, siteName: 'โกดังหลัก', dist: 24, status: 'ok', channel: 'web' }, { kind: 'out', date: addDays(t, -1), time: '17:06', inArea: true, siteName: 'โกดังหลัก', dist: 31, status: 'ok', channel: 'web' }],
+      leaves: [{ no: 'LV-0007', type: 'ลาป่วย', from: addDays(t, -9), to: addDays(t, -9), part: 'full', days: 1, status: 'approved', decidedBy: 'ธนา' }],
+      ots: [{ no: 'OT-0012', date: addDays(t, -3), start: '17:30', end: '20:00', mins: 150, status: 'approved', decidedBy: 'ธนา' }],
+      bal: [{ id: 'lt_sick', name: 'ลาป่วย', paidAll: false, quota: 30, used: 1, remaining: 29, pending: 0, unpaid: 0 }, { id: 'lt_personal', name: 'ลากิจ', quota: 3, used: 0, remaining: 3, pending: 0, unpaid: 0 },
+        { id: 'lt_annual', name: 'พักร้อน', quota: 6, used: 2, remaining: 4, pending: 0, unpaid: 0 }]
+    };
+  },
+  save() { store.set('hr_emp_demo_pin', this.db.pinHash); store.set('hr_emp_demo_dev', JSON.stringify(this.db.devices)); },
+  home() {
+    const d = this.db, t = localDay();
+    return { ok: true, today: t, year: t.slice(0, 4), company: 'บริษัท เอ ดับเบิลยู ริช 288 จำกัด', emp: d.emp,
+      day: { kind: dow(t) === 0 ? 'off' : 'work', kindText: dow(t) === 0 ? 'วันหยุดประจำสัปดาห์ของคุณ' : 'วันทำงาน', shift: { name: 'ปกติ', start: '08:00', end: '17:00', overnight: false }, leave: '', holiday: '' },
+      ci: d.ci.filter(c => c.date >= addDays(t, -1)).slice().reverse(), ciReady: true, balance: d.bal, leaves: d.leaves.slice().reverse(), ots: d.ots.slice().reverse(),
+      limits: { leaveFrom: addDays(t, -30), otFrom: addDays(t, -14), otTo: addDays(t, 60), defaultOtStart: '17:00' } };
+  },
+  api(q) {
+    this.init();
+    const d = this.db, fail = (msg, code) => ({ ok: false, code: code || 'err', msg });
+    const dev = () => d.devices.includes(q.dk);
+    const newDev = () => { const k = Array.from({ length: 56 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join(''); d.devices.push(k); this.save(); return k; };
+    switch (q.op) {
+      case 'hello': return { ok: true, first: d.emp.firstName, pinSet: !!d.pinHash, ready: dev(), home: dev() ? this.home() : undefined };
+      case 'setPin':
+        if (d.pinHash) return fail('ตั้ง PIN ไว้แล้ว', 'pin');
+        if (/^(\d)\1{3}$/.test(q.pin) || '0123456789012'.includes(q.pin) || '9876543210987'.includes(q.pin)) return fail('PIN นี้เดาง่ายเกินไป (เลขซ้ำหรือเรียงกัน) เลือกใหม่ครับ');
+        d.pinHash = q.pin; return { ok: true, dk: newDev(), home: this.home() };
+      case 'login': return q.pin === d.pinHash ? { ok: true, dk: newDev(), home: this.home() } : fail('PIN ไม่ถูกต้อง (โหมดทดลอง)', 'pin');
+    }
+    if (!dev()) return fail('', 'auth');
+    const t = localDay();
+    switch (q.op) {
+      case 'home': return this.home();
+      case 'logout': d.devices = d.devices.filter(x => x !== q.dk); this.save(); return { ok: true };
+      case 'ciStart': d.kind = q.kind; return { ok: true, nonce: 'demo' + (++d.n), kind: q.kind, pose: ['✌️ ชู 2 นิ้ว', '👍 ยกนิ้วโป้ง', '🖐️ ชูมือ 5 นิ้ว', '👌 ทำมือโอเค'][d.n % 4], sites: d.sites };
+      case 'ciSubmit': {
+        const s = d.sites[0], dist = distM(s, { lat: q.lat, lng: q.lng }), now = new Date();
+        const c = { kind: d.kind, date: t, time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), inArea: dist <= s.radius, siteName: s.name, dist, status: 'ok', channel: 'web' };
+        d.ci.push(c); return { ok: true, saved: c, home: this.home() };
+      }
+      case 'leaveCheck': case 'leaveSubmit': {
+        const b = d.bal.find(x => x.id === q.typeId); if (!b) return fail('เลือกประเภทการลา');
+        if (q.from < addDays(t, -30)) return fail('ยื่นลาย้อนหลังได้ไม่เกิน 30 วัน เกินกว่านั้นติดต่อ HR');
+        if (q.to < q.from) return fail('วันสุดท้ายต้องไม่ก่อนวันเริ่ม');
+        let days = 0; for (let x = q.from; x <= q.to; x = addDays(x, 1)) if (dow(x) !== 0) days++;
+        if (q.part !== 'full') days = days ? 0.5 : 0;
+        if (!days) return fail('วันที่เลือกเป็นวันหยุดของคุณ ไม่ต้องลา');
+        const unpaid = Math.max(0, days - b.remaining);
+        if (q.op === 'leaveCheck') return { ok: true, preview: { type: b.name, from: q.from, to: q.to, part: q.part, partText: PART[q.part], days, reason: q.reason, pay: 'วันลาได้ค่าจ้างคงเหลือ ' + fmtDays(b.remaining) + ' → ' + fmtDays(Math.max(0, b.remaining - days)) + ' วัน', unpaid, medCert: b.id === 'lt_sick' && days >= 3 ? 'ลาป่วยตั้งแต่ 3 วันทำงานขึ้นไป ต้องมีใบรับรองแพทย์' : '', head: 'ธนา' } };
+        const no = 'LV-' + String(8 + d.leaves.length).padStart(4, '0');
+        d.leaves.push({ no, type: b.name, from: q.from, to: q.to, part: q.part, days, status: 'pending' }); b.pending += days;
+        return { ok: true, no, head: 'ธนา', sick: b.id === 'lt_sick', home: this.home() };
+      }
+      case 'otCheck': case 'otSubmit': {
+        if (q.date < addDays(t, -14) || q.date > addDays(t, 60)) return fail('ขอ OT ได้ย้อนหลังไม่เกิน 14 วัน และล่วงหน้าไม่เกิน 60 วัน');
+        const m = x => { const p = x.split(':').map(Number); return p[0] * 60 + p[1]; };
+        let mins = m(q.end) - m(q.start); if (mins <= 0) mins += 1440;
+        if (mins > 12 * 60) return fail('OT ยาวเกิน 12 ชั่วโมง ตรวจเวลาอีกครั้ง');
+        if (q.op === 'otCheck') return { ok: true, preview: { date: q.date, dayText: dow(q.date) === 0 ? 'วันหยุดของคุณ' : 'วันทำงาน', start: q.start, end: q.end, nextDay: m(q.end) <= m(q.start), mins, breakMinutes: 0, reason: q.reason, head: 'ธนา' } };
+        const no = 'OT-' + String(13 + d.ots.length).padStart(4, '0');
+        d.ots.push({ no, date: q.date, start: q.start, end: q.end, mins, status: 'pending' });
+        return { ok: true, no, head: 'ธนา', home: this.home() };
+      }
+      case 'history': return { ok: true, ci: d.ci.slice().reverse() };
+    }
+    return fail('ไม่รู้จักคำสั่งนี้');
+  }
+};
+
+boot();
+</script>
+</body>
+</html>
