@@ -424,6 +424,7 @@ function showMenu() {
   sheet(`<h2 style="font-size:19px;margin-bottom:6px">${esc(H.emp.firstName + ' ' + H.emp.lastName)}</h2>
     <p class="sub" style="margin:0 0 12px">${esc(H.emp.code)}${H.emp.position ? ' · ' + esc(H.emp.position) : ''}${H.emp.dept ? ' · ' + esc(H.emp.dept) : ''}</p>
     <button class="btn block" id="mRe">🔄 โหลดข้อมูลใหม่</button>
+    <a class="btn block" href="https:\/\/beer9399-1565.github.io/aw-hr-app/guide.html" target="_blank" rel="noopener" style="margin-top:8px">📖 คู่มือการใช้งาน</a>
     <button class="btn block" id="mA2" style="margin-top:8px">📲 วิธีเพิ่มไปหน้าจอโฮม</button>
     <button class="btn block" id="mOut" style="margin-top:8px;color:var(--bad)">ออกจากระบบบนเครื่องนี้</button>
     <p class="sub" style="margin:12px 0 0">🔒 แอปนี้ไม่แสดงเงินเดือนหรือข้อมูลส่วนตัวอื่น · ลิงก์เป็นของคุณคนเดียว ห้ามส่งต่อ</p>
@@ -495,7 +496,7 @@ function ciMap(sites, pos, focus) {
     if (!inside) me += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${f.x.toFixed(1)}" y2="${f.y.toFixed(1)}" stroke="#5b5bd6" stroke-width="2" stroke-dasharray="5 5"/>`;
     if (acc > 8) me += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${acc.toFixed(1)}" fill="#5b5bd6" fill-opacity=".12" stroke="#5b5bd6" stroke-opacity=".35"/>`;
     me += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="8" fill="#5b5bd6" stroke="#fff" stroke-width="3"/>
-      <text x="${p.x.toFixed(1)}" y="${(p.y + 23).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#4847c0" ${halo}>คุณอยู่ตรงนี้</text>`;
+      <text x="${p.x.toFixed(1)}" y="${(p.y < f.y - 4 ? Math.max(13, p.y - 14) : p.y + 23).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#4847c0" ${halo}>คุณอยู่ตรงนี้</text>`;
   }
   return `<div class="ci-map"><svg viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="แผนที่จุดเช็คอิน">
     <defs><pattern id="mg" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#dfe1ea"/></pattern></defs>

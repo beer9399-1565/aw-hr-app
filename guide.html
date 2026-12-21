@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>คู่มือแอปพนักงาน · เช็คอินเข้า-ออกงาน</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Bai+Jamjuree:wght@600;700&display=swap">
+<style>
+  :root {
+    --bg: #f5f5fb; --card: #ffffff; --ink: #1c1d33; --sub: #62667e; --line: #e9e9f3;
+    --ac: #5b5bd6; --ac-d: #4847c0; --ac-l: #efeffc;
+    --ok: #16a34a; --ok-l: #dcfce7; --warn: #d97706; --warn-l: #fef3c7; --bad: #dc2626; --bad-l: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.65 "Anuphan", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+  }
+  h1, h2, h3, .num { font-family: "Bai Jamjuree", "Anuphan", "Noto Sans Thai", Tahoma, sans-serif; text-wrap: balance; }
+  .hero {
+    background: linear-gradient(135deg, #5b5bd6, #4847c0); color: #fff;
+    padding: max(28px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 64px max(18px, env(safe-area-inset-left, 0px));
+  }
+  .hero .co { font-size: 13px; opacity: .85; }
+  .hero h1 { margin: 6px 0 4px; font-size: 27px; line-height: 1.3; }
+  .hero p { margin: 0; opacity: .92; font-size: 15px; }
+  main {
+    max-width: 620px; margin: -44px auto 0;
+    padding: 0 max(14px, env(safe-area-inset-right, 0px)) max(40px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+  }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 0 0 14px; box-shadow: 0 6px 20px rgba(72, 71, 192, .07); }
+  .card h2 { margin: 0 0 8px; font-size: 20px; display: flex; gap: 10px; align-items: center; }
+  .card h2 .num { flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--ac); color: #fff; display: grid; place-items: center; font-size: 17px; }
+  .card h3 { margin: 16px 0 4px; font-size: 16.5px; }
+  .card p { margin: 6px 0; }
+  .sub { color: var(--sub); font-size: 14px; }
+  ol, ul { margin: 6px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  b { font-weight: 700; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .toc a { text-decoration: none; color: var(--ac-d); background: var(--ac-l); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+  .note { border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: 14.5px; }
+  .note.info { background: var(--ac-l); color: #2f2e8a; }
+  .note.warn { background: var(--warn-l); color: #7a4300; }
+  .note.ok { background: var(--ok-l); color: #14532d; }
+  .note.bad { background: var(--bad-l); color: #7f1d1d; }
+  .os { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .os > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; font-size: 14.5px; }
+  .os .t { font-weight: 700; margin-bottom: 4px; }
+  @media (max-width: 460px) { .os { grid-template-columns: 1fr; } }
+  .shots { display: flex; gap: 12px; overflow-x: auto; padding: 6px 2px 10px; scroll-snap-type: x mandatory; }
+  .shot { flex: none; width: min(230px, 62vw); scroll-snap-align: start; margin: 0; }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 18px; border: 6px solid #1c1d33; background: #1c1d33; }
+  .shot figcaption { font-size: 13px; color: var(--sub); margin-top: 6px; line-height: 1.45; }
+  .one { max-width: 250px; margin: 10px auto 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14.5px; margin: 8px 0; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 6px; }
+  .chip { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: 13px; font-weight: 700; }
+  .chip.late { background: var(--bad-l); color: var(--bad); }
+  .chip.on { background: var(--ok-l); color: var(--ok); }
+  .chip.out { background: var(--warn-l); color: #8a4b00; }
+  .check { list-style: none; padding: 0; margin: 8px 0 0; }
+  .check li { margin: 0; border-top: 1px solid var(--line); }
+  .check li:first-child { border-top: 0; }
+  .check label { display: flex; gap: 12px; align-items: flex-start; padding: 11px 2px; cursor: pointer; }
+  .check input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--ok); }
+  .check input:checked + span { color: var(--sub); text-decoration: line-through; }
+  .bar { height: 10px; background: var(--ac-l); border-radius: 999px; overflow: hidden; margin: 10px 0 2px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .25s; }
+  details { border-top: 1px solid var(--line); }
+  details:first-of-type { border-top: 0; }
+  summary { cursor: pointer; padding: 12px 2px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--ac); font-size: 20px; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details > div { padding: 0 2px 12px; color: #33354d; font-size: 15px; }
+  .foot { text-align: center; color: var(--sub); font-size: 13px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="co">บริษัท เอ ดับเบิลยู ริช 288 จำกัด</div>
+  <h1>คู่มือแอปพนักงาน<br>เช็คอินเข้า-ออกงาน</h1>
+  <p>ลงเวลาด้วยมือถือ · อ่านจบใน 3 นาที · ทำตามทีละข้อได้เลย</p>
+</header>
+
+<main>
+  <section class="card">
+    <p style="margin-top:0">แอปนี้ใช้<b>ลงเวลาเข้างาน-ออกงาน</b> ด้วยรูปเซลฟี่ + ตำแหน่งมือถือ และใช้<b>ยื่นลา / ขอ OT</b> ได้ด้วย ไม่ต้องโหลดจาก App Store หรือ Play Store เปิดจากลิงก์ส่วนตัวที่ HR ส่งให้ใน LINE</p>
+    <div class="toc">
+      <a href="#install">1. ติดตั้ง</a><a href="#checkin">2. เข้างาน</a><a href="#checkout">3. ออกงาน</a><a href="#history">4. ดูประวัติ</a><a href="#test">✅ ภารกิจทดสอบ</a><a href="#faq">ปัญหาที่พบบ่อย</a>
+    </div>
+  </section>
+
+  <section class="card" id="install">
+    <h2><span class="num">1</span>ติดตั้งแอป (ทำครั้งเดียว)</h2>
+    <h3>1.1 เปิดลิงก์จาก LINE</h3>
+    <p>ในแชต LINE ของบริษัท จะมีการ์ด <b>"ลิงก์แอปพนักงานของคุณ"</b> → กดปุ่ม <b>เปิดแอปพนักงาน</b></p>
+    <div class="note warn">🔒 ลิงก์นี้เป็นของคุณคนเดียว <b>ห้ามส่งต่อ</b> ใครได้ลิงก์ไปก็ยังต้องใช้ PIN ของคุณ แต่ถ้าหลุดไปให้แจ้ง HR ออกลิงก์ใหม่ทันที</div>
+    <p class="sub">ถ้าหน้าแอปเปิดอยู่ใน LINE ให้กด <b>⋯</b> มุมขวาบน → <b>"เปิดในเบราว์เซอร์"</b> (iPhone จะเปิดใน Safari · Android จะเปิดใน Chrome)</p>
+
+    <h3>1.2 ตั้ง PIN 4 หลัก</h3>
+    <p>ตั้งเลข 4 หลักที่จำได้ แล้วกดซ้ำอีกครั้งเพื่อยืนยัน · <b>ห้ามใช้ 1234 หรือ 0000</b> · ห้ามบอกใคร</p>
+    <figure class="shot one"><img src="guide/01-pin.jpg" alt="หน้าตั้ง PIN 4 หลัก" loading="lazy" width="585" height="1140"><figcaption>หน้าตั้ง PIN (ภาพตัวอย่าง)</figcaption></figure>
+
+    <h3>1.3 เพิ่มไปหน้าจอโฮม</h3>
+    <p>จะได้ไอคอนบนหน้าจอเหมือนแอปทั่วไป กดเปิดได้ทันทีทุกวัน</p>
+    <div class="os">
+      <div><div class="t"> iPhone (Safari)</div>กดปุ่มแชร์ <b>⬆️</b> ด้านล่าง → เลื่อนหา <b>"เพิ่มไปยังหน้าจอโฮม"</b> → กด <b>เพิ่ม</b></div>
+      <div><div class="t">🤖 Android (Chrome)</div>กด <b>⋮</b> มุมขวาบน → <b>"เพิ่มลงในหน้าจอหลัก"</b> หรือ <b>"ติดตั้งแอป"</b> → กด <b>เพิ่ม</b></div>
+    </div>
+    <p class="sub">ครั้งแรกที่เปิดจากไอคอนหน้าจอโฮม ระบบอาจขอ PIN อีกครั้ง ใส่ PIN เดิมได้เลย</p>
+
+    <h3>1.4 อนุญาตตำแหน่งและกล้อง</h3>
+    <p>ตอนกดเข้างานครั้งแรก มือถือจะถาม 2 อย่าง ให้กด <b>"อนุญาต"</b> ทั้งคู่</p>
+    <ul>
+      <li>📍 <b>ตำแหน่ง</b> — เพื่อดูว่าคุณอยู่ในพื้นที่ทำงาน</li>
+      <li>📷 <b>กล้อง</b> — เพื่อถ่ายเซลฟี่ตอนเช็คอิน</li>
+    </ul>
+    <div class="note info">เปิด <b>GPS / บริการหาตำแหน่ง</b> ของมือถือไว้ด้วย ตำแหน่งจะแม่นขึ้น</div>
+  </section>
+
+  <section class="card" id="checkin">
+    <h2><span class="num">2</span>เช็คอินเข้างาน</h2>
+    <figure class="shot one"><img src="guide/02-home.jpg" alt="หน้าแรกของแอป มีปุ่มเข้างานและออกงาน" loading="lazy" width="527" height="1026"><figcaption>หน้าแรก · กดปุ่ม 🟢 เข้างาน (ภาพตัวอย่าง)</figcaption></figure>
+    <ol>
+      <li>เปิดแอป → กด <b>🟢 เข้างาน</b></li>
+      <li>ดู<b>แผนที่</b>: ต้องให้จุดสีม่วงของคุณอยู่<b>ในวงสีเขียว</b>
+        <div class="legend"><span><i class="dot" style="background:#16a34a55;border:2px solid #16a34a"></i>วงสีเขียว = พื้นที่เช็คอินของบริษัท</span><span><i class="dot" style="background:#5b5bd6;border:2px solid #fff;box-shadow:0 0 0 1px #5b5bd6"></i>จุดม่วง = ตัวคุณ</span></div>
+        ถ้ายังอยู่นอกวง แอปจะบอกระยะ และมี<b>เส้นประ</b>ชี้ทางเข้าวง เดินเข้าไปได้เลย จุดจะขยับตามตัวคุณเอง
+      </li>
+      <li>กด <b>📷 เปิดกล้องถ่ายรูป</b> → ถ่ายเซลฟี่หน้าตัวเอง <b>ทำท่าตามที่แอปบอก</b> (เช่น ยกนิ้วโป้ง ชูสองนิ้ว — สุ่มใหม่ทุกครั้ง)</li>
+      <li>กด <b>บันทึกเข้างาน</b> → รอจนขึ้น ✅ <b>"บันทึกเข้างานแล้ว"</b></li>
+    </ol>
+    <div class="shots" aria-label="ภาพตัวอย่างขั้นตอนเช็คอิน">
+      <figure class="shot"><img src="guide/03-outside.jpg" alt="แผนที่ ตำแหน่งอยู่นอกวงสีเขียว มีเส้นประชี้ทาง" loading="lazy" width="527" height="1026"><figcaption>อยู่นอกวง: เดินตามเส้นประเข้าวงสีเขียว</figcaption></figure>
+      <figure class="shot"><img src="guide/04-inside.jpg" alt="อยู่ในวงสีเขียวแล้ว ถ่ายรูปพร้อมกดบันทึก" loading="lazy" width="527" height="1026"><figcaption>อยู่ในวงแล้ว + ถ่ายรูปแล้ว → กดบันทึก</figcaption></figure>
+      <figure class="shot"><img src="guide/05-saved.jpg" alt="บันทึกเข้างานแล้ว" loading="lazy" width="527" height="1026"><figcaption>ขึ้นแบบนี้ = บันทึกสำเร็จ</figcaption></figure>
+    </div>
+    <p class="sub">ภาพตัวอย่างเป็นข้อมูลสมมติ แผนที่จริงจะเป็นพื้นที่ของบริษัท · เลื่อนภาพไปทางซ้ายเพื่อดูภาพถัดไป</p>
+    <div class="note warn"><b>รูปต้องถ่ายตอนนั้นเท่านั้น</b> เลือกรูปเก่าจากอัลบั้มไม่ได้ · ถ้าบันทึกตอนอยู่นอกวง ระบบยังบันทึกให้ แต่จะติดป้าย <span class="chip out">นอกพื้นที่</span> และ HR จะตรวจ</div>
+    <div class="note info">ระหว่างขึ้นคำว่า <b>"กำลังบันทึก…"</b> ให้รอ <b>อย่ากดซ้ำ</b> และอย่าปิดแอป (เน็ตช้าอาจใช้เวลาหลายวินาที)</div>
+  </section>
+
+  <section class="card" id="checkout">
+    <h2><span class="num">3</span>เช็คอินออกงาน</h2>
+    <p>ตอนเลิกงาน กด <b>🔴 ออกงาน</b> แล้วทำเหมือนตอนเข้างานทุกขั้น: อยู่ในวงสีเขียว → ถ่ายเซลฟี่ตามท่า → <b>บันทึกออกงาน</b></p>
+    <div class="note warn">OT ต้อง<b>ขอในแอป และหัวหน้าอนุมัติ</b>ก่อนจึงจะได้ค่า OT · กดออกงานช้าเองไม่นับเป็น OT</div>
+  </section>
+
+  <section class="card" id="history">
+    <h2><span class="num">4</span>ดูประวัติ · สาย / ตรงเวลา</h2>
+    <p>แท็บ <b>📅 ประวัติ</b> ด้านล่าง แสดงการลงเวลาย้อนหลัง 31 วัน พร้อมรูปที่ถ่าย</p>
+    <ul>
+      <li>เข้างานหลังเวลาเริ่มงาน → เวลาเป็น<b style="color:var(--bad)">ตัวแดง</b> และมีป้าย <span class="chip late">สาย 17 นาที</span></li>
+      <li>เข้างานทันเวลา → ป้าย <span class="chip on">ตรงเวลา</span></li>
+      <li>อยู่ในวงสีเขียว → ป้าย <span class="chip on">ในพื้นที่</span></li>
+    </ul>
+    <figure class="shot one"><img src="guide/06-history.jpg" alt="หน้าประวัติ แสดงสายเป็นตัวแดงและตรงเวลา" loading="lazy" width="527" height="1026"><figcaption>หน้าประวัติ (ภาพตัวอย่าง)</figcaption></figure>
+    <h3>ยื่นลา / ขอ OT</h3>
+    <p>กดแท็บ <b>🌴 ลา</b> หรือ <b>⏱️ OT</b> ด้านล่าง → กรอกวันและเหตุผล → ส่ง · หัวหน้าจะได้รับแจ้งทาง LINE และคุณจะได้รับผลอนุมัติทาง LINE</p>
+  </section>
+
+  <section class="card" id="test">
+    <h2><span class="num">✓</span>ภารกิจทดสอบระบบ</h2>
+    <p>ขอให้ทุกคนทำครบทุกข้อ ติ๊กไปทีละข้อได้ (ติ๊กเก็บไว้ในมือถือของคุณเอง)</p>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <div class="sub" id="barT">ทำแล้ว 0 จาก 8 ข้อ</div>
+    <ul class="check" id="check">
+      <li><label><input type="checkbox"><span>เปิดลิงก์จาก LINE ใน<b>เบราว์เซอร์</b>ได้</span></label></li>
+      <li><label><input type="checkbox"><span>ตั้ง PIN 4 หลักเรียบร้อย</span></label></li>
+      <li><label><input type="checkbox"><span>เพิ่มไอคอนไว้<b>หน้าจอโฮม</b> และเปิดจากไอคอนได้</span></label></li>
+      <li><label><input type="checkbox"><span>กด 🟢 เข้างาน แล้ว<b>เห็นแผนที่ + จุดม่วงของตัวเอง</b> (ยังไม่ถึงเวลางานให้กด "ยกเลิก" ได้)</span></label></li>
+      <li><label><input type="checkbox"><span>เปิดกล้องและ<b>ถ่ายเซลฟี่ได้</b></span></label></li>
+      <li><label><input type="checkbox"><span>มาถึงที่ทำงาน: <b>บันทึกเข้างานจริง</b> ในวงสีเขียว ขึ้น ✅</span></label></li>
+      <li><label><input type="checkbox"><span>เลิกงาน: <b>บันทึกออกงานจริง</b> ขึ้น ✅</span></label></li>
+      <li><label><input type="checkbox"><span>เปิดแท็บ 📅 ประวัติ แล้ว<b>เห็นเวลาเข้า-ออกของวันนี้</b></span></label></li>
+    </ul>
+    <div class="note ok" id="done" hidden>🎉 ครบทุกข้อแล้ว ขอบคุณครับ · ถ้าเจออะไรแปลก ๆ แคปหน้าจอส่ง HR ได้เลย</div>
+    <div class="note info">ติดตรงไหน <b>แคปหน้าจอ</b>ส่งให้ HR พร้อมบอกว่าใช้ iPhone หรือ Android</div>
+  </section>
+
+  <section class="card" id="faq">
+    <h2><span class="num">?</span>ปัญหาที่พบบ่อย</h2>
+    <details><summary>ลืม PIN</summary><div>แจ้ง HR ให้รีเซ็ต PIN แล้วเปิดลิงก์เดิมจาก LINE เพื่อตั้ง PIN ใหม่</div></details>
+    <details><summary>ขึ้นว่า "ใช้ลิงก์นี้ไม่ได้"</summary><div>ลิงก์ถูกยกเลิกหรือคัดลอกมาไม่ครบ ขอลิงก์ใหม่จาก HR (HR ส่งให้ทาง LINE ได้)</div></details>
+    <details><summary>เปลี่ยนมือถือ / ล้างเครื่อง</summary><div>เปิดลิงก์เดิมจากแชต LINE บนเครื่องใหม่ ใส่ PIN เดิม แล้วเพิ่มไปหน้าจอโฮมใหม่อีกครั้ง</div></details>
+    <details><summary>ตำแหน่งไม่ขึ้น หรือคลาดเคลื่อนมาก</summary><div>
+      <ul>
+        <li>เปิด GPS / บริการหาตำแหน่งของมือถือ</li>
+        <li>ถ้าเคยกด "ไม่อนุญาต" ไปแล้ว:<br>
+          <b>iPhone</b> — การตั้งค่า → ความเป็นส่วนตัวและความปลอดภัย → บริการหาตำแหน่ง → Safari → เลือก "ขณะใช้แอป"<br>
+          <b>Android</b> — เปิดลิงก์ใน Chrome → กดไอคอนข้างช่องที่อยู่เว็บ → สิทธิ์ → ตำแหน่ง → อนุญาต</li>
+        <li>ออกมาใกล้หน้าต่างหรือที่โล่ง รอสัก 10–20 วินาที ตัวเลข "ความแม่นยำ ±… ม." จะลดลงเอง</li>
+      </ul>
+    </div></details>
+    <details><summary>กล้องไม่เปิด</summary><div>ตอนมือถือถามให้กด "อนุญาต" · ถ้าเคยกดไม่อนุญาต ให้เปิดสิทธิ์กล้องของ Safari หรือ Chrome ในการตั้งค่าเครื่อง แล้วลองใหม่</div></details>
+    <details><summary>กดบันทึกแล้วหมุนนาน</summary><div>รอได้เลย อย่ากดซ้ำ · ถ้าเน็ตหลุดเกิน 1 นาที แอปจะแจ้งให้ลองใหม่ · เช็คในแท็บ 📅 ประวัติว่าบันทึกไปแล้วหรือยังก่อนกดอีกครั้ง</div></details>
+    <details><summary>ลืมเช็คอิน หรือมือถือมีปัญหาวันนั้น</summary><div>แจ้งหัวหน้าหรือ HR ให้ตรวจและแก้เวลาให้</div></details>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">🔒</span>ข้อมูลส่วนตัวของคุณ</h2>
+    <ul>
+      <li>แอป<b>ใช้ตำแหน่งเฉพาะตอนเปิดหน้าเช็คอิน</b> ไม่ติดตามตำแหน่งตลอดเวลา</li>
+      <li>รูปเซลฟี่และตำแหน่งตอนเช็คอิน ดูได้เฉพาะ HR ผู้มีสิทธิ์ และตัวคุณเอง · ระบบลบรูปเก่าอัตโนมัติตามระยะที่บริษัทกำหนด</li>
+      <li>แอปนี้<b>ไม่แสดงเงินเดือน</b> เลขบัตรประชาชน หรือเลขบัญชี</li>
+    </ul>
+  </section>
+
+  <p class="foot">บริษัท เอ ดับเบิลยู ริช 288 จำกัด · มีคำถามติดต่อ HR</p>
+</main>
+
+<script>
+(function () {
+  var KEY = 'aw_guide_check';
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#check input'));
+  var saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { saved = []; }
+  boxes.forEach(function (b, i) { b.checked = saved.indexOf(i) >= 0; b.addEventListener('change', paint); });
+  function paint() {
+    var on = [];
+    boxes.forEach(function (b, i) { if (b.checked) on.push(i); });
+    document.getElementById('bar').style.width = Math.round(on.length / boxes.length * 100) + '%';
+    document.getElementById('barT').textContent = 'ทำแล้ว ' + on.length + ' จาก ' + boxes.length + ' ข้อ';
+    document.getElementById('done').hidden = on.length !== boxes.length;
+    try { localStorage.setItem(KEY, JSON.stringify(on)); } catch (e) { /* โหมดส่วนตัว: ไม่เก็บก็ได้ */ }
+  }
+  paint();
+})();
+</script>
+</body>
+</html>
