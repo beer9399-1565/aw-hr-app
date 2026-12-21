@@ -574,19 +574,26 @@ $('#cam').addEventListener('change', async ev => {
   if (!f || !CI) return;
   const age = Date.now() - (f.lastModified || 0);
   if (age > 10 * 60000) { CI.photo = ''; return paintCi({ t: 'รูปนี้ไม่ได้ถ่ายตอนนี้ กด "เปิดกล้องถ่ายรูป" แล้วถ่ายใหม่' }); }
-  try { CI.photo = await shrink(f); CI.age = Math.max(0, age); CI.shotAt = Date.now(); paintCi(); }
+  try { const sh = await shrink(f); CI.photo = sh.photo; CI.thumb = sh.thumb; CI.age = Math.max(0, age); CI.shotAt = Date.now(); paintCi(); }
   catch (e) { paintCi({ t: 'อ่านรูปไม่ได้ ลองถ่ายใหม่' }); }
 });
-/** ย่อรูปให้ด้านยาวไม่เกิน 1024 px เป็น JPEG (ส่งเร็ว ประหยัดเน็ต) */
+/** ย่อรูปให้ด้านยาวไม่เกิน 1024 px เป็น JPEG (ส่งเร็ว ประหยัดเน็ต)
+ *  + รูปย่อด้านยาว 240 px (ประมาณ 10 KB) ให้แดชบอร์ดของ HR โหลดได้ทันทีโดยไม่ต้องเปิดไฟล์จาก Drive */
 function shrink(file) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    const draw = (side, q) => {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', q);
+    };
+    img.onload = () => {
+      const photo = draw(1024, 0.8);
+      let thumb = '';
+      try { thumb = draw(240, 0.6); if (thumb.length > 45000) thumb = draw(160, 0.5); } catch (e) { thumb = ''; }
       URL.revokeObjectURL(url);
-      res(c.toDataURL('image/jpeg', 0.8));
+      res({ photo, thumb: /^data:image\/jpeg;base64,/.test(thumb) && thumb.length <= 45000 ? thumb : '' });
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
     img.src = url;
@@ -596,7 +603,7 @@ async function saveCi() {
   if (!CI || CI.saving || !CI.pos || !CI.photo) return;
   CI.saving = true; paintCi();
   try {
-    const r = await call('ciSubmit', { nonce: CI.nonce, lat: CI.pos.lat, lng: CI.pos.lng, acc: CI.pos.acc, photo: CI.photo, age: CI.age + (Date.now() - (CI.shotAt || Date.now())) });
+    const r = await call('ciSubmit', { nonce: CI.nonce, lat: CI.pos.lat, lng: CI.pos.lng, acc: CI.pos.acc, photo: CI.photo, thumb: CI.thumb || '', age: CI.age + (Date.now() - (CI.shotAt || Date.now())) });
     if (!CI) return;
     CI.saving = false;
     if (r.ok) {
