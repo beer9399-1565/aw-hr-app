@@ -109,6 +109,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .demo-on{padding-top:22px}
 .demo{position:fixed;top:0;left:0;right:0;background:#1c1d33;color:#fff;font-size:12px;text-align:center;padding:3px;z-index:30}
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:#1c1d33;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
+.busy{position:fixed;inset:0;z-index:50;background:rgba(28,29,51,.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.busy .bx{background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(28,29,51,.25)}
+.busy .spin{width:36px;height:36px;border-width:4px}
+.busy b{display:block;font-family:"Bai Jamjuree",sans-serif;font-size:18px;margin:12px 0 4px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -167,19 +171,42 @@ function readU() {
     else res(new URLSearchParams(location.search).get('u') || 'demo0000000000000000000000000000000000000000');
   });
 }
+/* หน้าต่าง "กำลังบันทึก…" ระหว่างรอเซิร์ฟเวอร์ (5–10 วินาที) · กันกดซ้ำ และบอกให้รอ ไม่ปิดหน้าไปก่อน */
+const BUSY_TEXT = {
+  setPin: 'กำลังตั้ง PIN…', login: 'กำลังเข้าสู่ระบบ…', ciStart: 'กำลังเตรียมเช็คอิน…', ciSubmit: 'กำลังบันทึกเช็คอิน…',
+  leaveCheck: 'กำลังตรวจวันลา…', leaveSubmit: 'กำลังส่งใบลา…', otCheck: 'กำลังตรวจคำขอ OT…', otSubmit: 'กำลังส่งคำขอ OT…', logout: 'กำลังออกจากระบบ…'
+};
+const SAVE_OPS = { setPin: 1, ciSubmit: 1, leaveSubmit: 1, otSubmit: 1 };
+const SLOW_MS = 12000, TIMEOUT_MS = 60000;
+let busyEl = null, busyN = 0;
+function busyOn(op) {
+  busyN++;
+  if (!busyEl) { busyEl = document.createElement('div'); busyEl.className = 'busy'; busyEl.setAttribute('role', 'alert'); document.body.appendChild(busyEl); }
+  busyEl.innerHTML = `<div class="bx"><span class="spin"></span><b>${esc(BUSY_TEXT[op])}</b><p class="sub" style="margin:0">ใช้เวลาประมาณ 5–10 วินาที · อย่าปิดหน้านี้</p></div>`;
+  const t = setTimeout(() => { const p = busyEl && busyEl.querySelector('.sub'); if (p) p.textContent = 'อินเทอร์เน็ตช้า ยังรอคำตอบอยู่ · อย่าปิดหน้านี้'; }, SLOW_MS);
+  return () => { clearTimeout(t); if (--busyN <= 0) { busyN = 0; if (busyEl) { busyEl.remove(); busyEl = null; } } };
+}
 function call(op, extra) {
   const req = Object.assign({ u: U, dk: DK, op, ua: navigator.userAgent.slice(0, 80) }, extra || {});
+  const off = BUSY_TEXT[op] ? busyOn(op) : () => {};
+  let timer = 0;
   return new Promise((res, rej) => {
+    timer = setTimeout(() => rej(new Error('timeout')), TIMEOUT_MS);
     if (!LIVE) return setTimeout(() => { try { res(Demo.api(req)); } catch (e) { rej(e); } }, 350);
     if (GAS) return google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e)).empApi(req);
     // text/plain = ไม่มี preflight · credentials omit = ไม่ส่งคุกกี้ Google ของเครื่อง
     fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ empApi: req }) })
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(res, rej);
-  }).then(r => {
+  }).finally(() => { clearTimeout(timer); off(); }).then(r => {
     if (r && r.code === 'auth') { DK = ''; store.del(dkKey()); showPin(true); throw new Error('handled'); }
     if (r && r.code === 'link') { showDead(r.msg); throw new Error('handled'); }
     return r;
-  }, e => { throw new Error('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง' + (e && e.message ? ' (' + e.message + ')' : '')); });
+  }, e => {
+    if (e && e.message === 'timeout') throw new Error(SAVE_OPS[op]
+      ? 'ไม่ได้รับคำตอบจากระบบ (เน็ตช้าหรือหลุด) · ระบบอาจบันทึกไปแล้ว ดูในหน้าแรก/ประวัติก่อนส่งซ้ำ'
+      : 'ไม่ได้รับคำตอบจากระบบ (เน็ตช้าหรือหลุด) ลองอีกครั้ง');
+    throw new Error('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง' + (e && e.message ? ' (' + e.message + ')' : ''));
+  });
 }
 
 /* =================================================================== สถานะแอป */
