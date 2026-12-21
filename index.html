@@ -73,6 +73,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tl{list-style:none;margin:10px 0 0;padding:0}
 .tl li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .tl li:first-child{border-top:0}
+.ci-th{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--ac-l);flex:none;cursor:zoom-in;border:0;padding:0;display:block}
+.ci-th.none{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mute,#62667e);cursor:default}
+.ph-big{position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:12px}
+.ph-big img{max-width:100%;max-height:78vh;border-radius:14px}
+.ph-big p{color:#fff;margin:0;font-size:15px;text-align:center}
 .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--ac-l);flex:none;font-size:20px}
 /* แท็บล่าง */
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:var(--safe-b);z-index:5}
@@ -342,7 +347,9 @@ function viewHome() {
         .concat(H.ots.slice(0, 2).map(o => ({ t: '⏱️ OT ' + minText(o.mins), d: thDate(o.date) + ' ' + o.start + '–' + o.end, s: o.status, no: o.no }))))}
     </section>`;
   tick();
+  loadPhotos($('#view'));
   $('#view').onclick = ev => {
+    if (bigPhoto(ev)) return;
     const c = ev.target.closest('[data-ci]'); if (c) return startCi(c.dataset.ci);
     const g = ev.target.closest('[data-go]'); if (g) { TAB = g.dataset.go; render(); }
     const x = ev.target.closest('[data-a2hs]'); if (x) { store.set('hr_emp_a2hs', '1'); x.closest('section').remove(); }
@@ -356,8 +363,32 @@ function tick() {
 }
 function ciItem(c) {
   const flag = c.status === 'rejected' ? `<span class="chip bad">ไม่นับ</span>` : c.inArea ? '<span class="chip ok">ในพื้นที่</span>' : '<span class="chip warn">นอกพื้นที่</span>';
-  return `<li><div class="ico">${c.kind === 'in' ? '🟢' : '🔴'}</div><div class="sp"><b>${c.kind === 'in' ? 'เข้างาน' : 'ออกงาน'} ${esc(c.time)} น.</b>
+  const th = c.photo && c.id ? `<button class="ci-th" data-ph="${esc(c.id)}" data-cap="${esc((c.kind === 'in' ? 'เข้างาน ' : 'ออกงาน ') + c.time + ' น. · ' + thDate(c.date))}" aria-label="ดูรูปเช็คอิน"${PH[c.id] ? ` style="background:url('${PH[c.id]}') center/cover"` : ''}></button>` : `<div class="ico">${c.kind === 'in' ? '🟢' : '🔴'}</div>`;
+  return `<li>${th}<div class="sp"><b>${th.startsWith('<button') ? (c.kind === 'in' ? '🟢 ' : '🔴 ') : ''}${c.kind === 'in' ? 'เข้างาน' : 'ออกงาน'} ${esc(c.time)} น.</b>
     <div class="sub">${esc(thDate(c.date))}${c.siteName ? ' · ' + esc(c.siteName) : ''}${c.dist != null ? ' · ห่าง ' + esc(distText(c.dist)) : ''}${c.reviewNote ? ' · ' + esc(c.reviewNote) : ''}</div></div>${flag}</li>`;
+}
+/* รูปเช็คอินของตัวเอง: โหลดรูปย่อทีหลัง (ไม่ให้หน้าแรกช้า) · จำไว้ในหน่วยความจำ · แตะเพื่อดูรูปใหญ่ */
+const PH = {};
+async function loadPhotos(root) {
+  if (!root) return;
+  const els = [...root.querySelectorAll('[data-ph]')];
+  const need = [...new Set(els.map(el => el.dataset.ph).filter(id => !(id in PH)))].slice(0, 12);
+  if (need.length) {
+    try { const r = await call('ciPhotos', { ids: need }); if (r && r.ok) need.forEach(id => { PH[id] = (r.photos && r.photos[id]) || ''; }); } catch (e) { return; }
+  }
+  els.forEach(el => {
+    if (!el.isConnected) return;
+    const src = PH[el.dataset.ph];
+    if (src) el.style.background = `url('${src}') center/cover`;
+    else if (el.dataset.ph in PH) { el.classList.add('none'); el.textContent = 'ไม่มีรูป'; el.removeAttribute('data-ph'); }
+  });
+}
+function bigPhoto(ev) {
+  const b = ev.target.closest('[data-ph]'); if (!b || !PH[b.dataset.ph]) return false;
+  const o = document.createElement('div'); o.className = 'ph-big'; o.setAttribute('role', 'dialog');
+  o.innerHTML = `<img alt="รูปเช็คอิน" src="${PH[b.dataset.ph]}"><p>${esc(b.dataset.cap || '')}</p><button class="btn" type="button">ปิด</button>`;
+  o.onclick = () => o.remove(); document.body.appendChild(o);
+  return true;
 }
 const rangeText = l => l.from === l.to ? thDate(l.from) + (l.part !== 'full' ? ' (' + PART[l.part] + ')' : '') : thDate(l.from) + ' – ' + thDate(l.to);
 function reqList(items) {
@@ -645,6 +676,8 @@ async function viewHist() {
       <p class="sub" style="margin:2px 0 0">เฉพาะที่ลงผ่านแอป/LINE · เวลาจากเครื่องสแกนนิ้วดูกับ HR</p>
       ${days.length ? days.map(d => `<div style="margin-top:12px"><b>${esc(thDate(d))}</b><ul class="tl">${by[d].slice().sort((a, b) => a.time < b.time ? -1 : 1).map(ciItem).join('')}</ul></div>`).join('') : '<p class="sub">ยังไม่มีรายการ</p>'}
     </section>`;
+    loadPhotos($('#view'));
+    $('#view').onclick = bigPhoto;
   } catch (e) { if (e.message !== 'handled' && $('#view')) $('#view').innerHTML = `<section class="card"><div class="note bad">${esc(e.message)}</div></section>`; }
 }
 
@@ -658,7 +691,7 @@ const Demo = {
       pinHash: store.get('hr_emp_demo_pin') || '', devices: JSON.parse(store.get('hr_emp_demo_dev') || '[]'), n: 0,
       emp: { firstName: 'สมชาย', lastName: 'ใจดี', nickname: 'ชาย', code: 'EMP001', position: 'พนักงานคลังสินค้า', dept: 'คลังสินค้า' },
       sites: [{ name: 'โกดังหลัก', lat: 13.7563, lng: 100.5018, radius: 150 }],
-      ci: [{ kind: 'in', date: addDays(t, -1), time: '07:52', inArea: true, siteName: 'โกดังหลัก', dist: 24, status: 'ok', channel: 'web' }, { kind: 'out', date: addDays(t, -1), time: '17:06', inArea: true, siteName: 'โกดังหลัก', dist: 31, status: 'ok', channel: 'web' }],
+      photos: {}, ci: [{ id: 'dci1', kind: 'in', date: addDays(t, -1), time: '07:52', inArea: true, siteName: 'โกดังหลัก', dist: 24, status: 'ok', channel: 'web' }, { id: 'dci2', kind: 'out', date: addDays(t, -1), time: '17:06', inArea: true, siteName: 'โกดังหลัก', dist: 31, status: 'ok', channel: 'web' }],
       leaves: [{ no: 'LV-0007', type: 'ลาป่วย', from: addDays(t, -9), to: addDays(t, -9), part: 'full', days: 1, status: 'approved', decidedBy: 'ธนา' }],
       ots: [{ no: 'OT-0012', date: addDays(t, -3), start: '17:30', end: '20:00', mins: 150, status: 'approved', decidedBy: 'ธนา' }],
       bal: [{ id: 'lt_sick', name: 'ลาป่วย', paidAll: false, quota: 30, used: 1, remaining: 29, pending: 0, unpaid: 0 }, { id: 'lt_personal', name: 'ลากิจ', quota: 3, used: 0, remaining: 3, pending: 0, unpaid: 0 },
@@ -694,8 +727,8 @@ const Demo = {
       case 'ciStart': d.kind = q.kind; return { ok: true, nonce: 'demo' + (++d.n), kind: q.kind, pose: ['✌️ ชู 2 นิ้ว', '👍 ยกนิ้วโป้ง', '🖐️ ชูมือ 5 นิ้ว', '👌 ทำมือโอเค'][d.n % 4], sites: d.sites };
       case 'ciSubmit': {
         const s = d.sites[0], dist = distM(s, { lat: q.lat, lng: q.lng }), now = new Date();
-        const c = { kind: d.kind, date: t, time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), inArea: dist <= s.radius, siteName: s.name, dist, status: 'ok', channel: 'web' };
-        d.ci.push(c); return { ok: true, saved: c, home: this.home() };
+        const c = { id: 'dci' + (d.ci.length + 1), photo: !!q.photo, kind: d.kind, date: t, time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), inArea: dist <= s.radius, siteName: s.name, dist, status: 'ok', channel: 'web' };
+        if (q.photo) d.photos[c.id] = q.photo; d.ci.push(c); return { ok: true, saved: c, home: this.home() };
       }
       case 'leaveCheck': case 'leaveSubmit': {
         const b = d.bal.find(x => x.id === q.typeId); if (!b) return fail('เลือกประเภทการลา');
@@ -721,6 +754,7 @@ const Demo = {
         return { ok: true, no, head: 'ธนา', home: this.home() };
       }
       case 'history': return { ok: true, ci: d.ci.slice().reverse() };
+      case 'ciPhotos': { const out = {}; (q.ids || []).forEach(id => { out[id] = d.photos[id] || ''; }); return { ok: true, photos: out }; }
     }
     return fail('ไม่รู้จักคำสั่งนี้');
   }
