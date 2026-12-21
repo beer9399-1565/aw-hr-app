@@ -109,6 +109,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .step .n{width:28px;height:28px;border-radius:50%;background:var(--ac-l);color:var(--ac-d);display:grid;place-items:center;font-weight:700;flex:none}
 .step.done .n{background:var(--ok);color:#fff}
 .pose{font-size:22px;font-weight:700;font-family:"Bai Jamjuree",sans-serif;background:var(--warn-l);color:#8a4b00;border-radius:12px;padding:10px 12px;text-align:center;margin:8px 0}
+.ci-map{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#eef0f5;margin:8px 0 6px}
+.ci-map svg{display:block;width:100%;height:auto}
+.ci-map .attr{position:absolute;right:6px;bottom:4px;font-size:10px;color:#62667e;background:#ffffffcc;padding:0 4px;border-radius:4px}
+.ci-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut)}
+.ci-leg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.ci-go{font-weight:700;border-radius:12px;padding:8px 12px;margin:6px 0 2px;font-size:15px}
+.ci-go.in{background:#dcfce7;color:#166534}.ci-go.out{background:#fef3c7;color:#8a4b00}
 .preview{width:100%;border-radius:14px;display:block;margin:8px 0;max-height:46vh;object-fit:cover}
 .spin{width:22px;height:22px;border:3px solid var(--ac-l);border-top-color:var(--ac);border-radius:50%;animation:sp 1s linear infinite;display:inline-block}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -444,10 +451,62 @@ function sheet(html, init, onClose) {
 function closeSheet() { const s = $('#sheet'); if (s) s.remove(); }
 
 /* =================================================================== เช็คอิน: ท่า → ตำแหน่ง → เซลฟี่ → บันทึก */
+/* แผนที่จุดเช็คอิน: วงสีเขียว = พื้นที่เช็คอิน · จุดสีม่วง = ตำแหน่งของคุณ (ภาพแผนที่จาก OpenStreetMap ไม่ใช้ไลบรารีภายนอก) */
+const MAP_W = 340, MAP_H = 230;
+function wpx(lat, lng, z) {
+  const n = 256 * Math.pow(2, z), r = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+  return { x: (lng + 180) / 360 * n, y: (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n };
+}
+function ciMap(sites, pos, focus) {
+  if (!focus) return '';
+  const mPerPx = (lat, z) => 40075016.686 * Math.cos(lat * Math.PI / 180) / (256 * Math.pow(2, z));
+  // หาซูมที่ใหญ่สุดที่ยังเห็นทั้งวงและตัวเรา
+  let z = 19, c;
+  for (; z >= 3; z--) {
+    const pts = [], add = (lat, lng, padM) => { const p = wpx(lat, lng, z), k = padM / mPerPx(focus.lat, z); pts.push([p.x - k, p.y - k], [p.x + k, p.y + k]); };
+    add(focus.lat, focus.lng, focus.radius * 1.15);
+    if (pos) add(pos.lat, pos.lng, Math.min(Math.max(pos.acc || 0, 15), 300));
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    c = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+    if (Math.max(...xs) - Math.min(...xs) <= MAP_W - 36 && Math.max(...ys) - Math.min(...ys) <= MAP_H - 36) break;
+  }
+  const x0 = c.x - MAP_W / 2, y0 = c.y - MAP_H / 2, max = Math.pow(2, z);
+  let tiles = '';
+  for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + MAP_W) / 256); tx++)
+    for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + MAP_H) / 256); ty++) {
+      if (ty < 0 || ty >= max) continue;
+      const wx = ((tx % max) + max) % max;
+      tiles += `<image href="https:\/\/tile.openstreetmap.org/${z}/${wx}/${ty}.png" x="${(tx * 256 - x0).toFixed(1)}" y="${(ty * 256 - y0).toFixed(1)}" width="256" height="256"/>`;
+    }
+  const at = (lat, lng) => { const p = wpx(lat, lng, z); return { x: p.x - x0, y: p.y - y0 }; };
+  const halo = 'paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round"';
+  let zones = '';
+  sites.forEach(s => {
+    const p = at(s.lat, s.lng), r = s.radius / mPerPx(s.lat, z);
+    if (p.x + r < -20 || p.x - r > MAP_W + 20 || p.y + r < -20 || p.y - r > MAP_H + 20) return;
+    zones += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="#16a34a" fill-opacity=".2" stroke="#16a34a" stroke-width="2.5"/>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#16a34a" stroke="#fff" stroke-width="1.5"/>
+      <text x="${p.x.toFixed(1)}" y="${(r > 26 ? Math.max(13, p.y - r - 5) : p.y - 9).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#166534" ${halo}>${esc(s.name || 'จุดเช็คอิน')}</text>`;
+  });
+  let me = '';
+  if (pos) {
+    const p = at(pos.lat, pos.lng), f = at(focus.lat, focus.lng), acc = Math.min((pos.acc || 0) / mPerPx(pos.lat, z), 400);
+    const inside = distM(focus, pos) <= focus.radius;
+    if (!inside) me += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${f.x.toFixed(1)}" y2="${f.y.toFixed(1)}" stroke="#5b5bd6" stroke-width="2" stroke-dasharray="5 5"/>`;
+    if (acc > 8) me += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${acc.toFixed(1)}" fill="#5b5bd6" fill-opacity=".12" stroke="#5b5bd6" stroke-opacity=".35"/>`;
+    me += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="8" fill="#5b5bd6" stroke="#fff" stroke-width="3"/>
+      <text x="${p.x.toFixed(1)}" y="${(p.y + 23).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#4847c0" ${halo}>คุณอยู่ตรงนี้</text>`;
+  }
+  return `<div class="ci-map"><svg viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="แผนที่จุดเช็คอิน">
+    <defs><pattern id="mg" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#dfe1ea"/></pattern></defs>
+    <rect width="${MAP_W}" height="${MAP_H}" fill="url(#mg)"/>${tiles}${zones}${me}</svg><span class="attr">© OpenStreetMap</span></div>
+    <div class="ci-leg"><span><i style="background:#16a34a66;border:2px solid #16a34a"></i>พื้นที่เช็คอิน (รัศมี ${esc(distText(focus.radius))})</span>${pos ? '<span><i style="background:#5b5bd6;border:2px solid #fff;box-shadow:0 0 0 1px #5b5bd6"></i>ตำแหน่งของคุณ</span>' : ''}</div>`;
+}
+function stopWatch() { if (CI && CI.watch != null && navigator.geolocation) navigator.geolocation.clearWatch(CI.watch); if (CI) CI.watch = null; }
 let CI = null;
 async function startCi(kind) {
   CI = { kind, nonce: '', pose: '', sites: [], pos: null, photo: '', age: 0, saving: false };
-  const box = sheet(`<h2 style="font-size:20px">${kind === 'in' ? '🟢 เข้างาน' : '🔴 ออกงาน'}</h2><div id="ciBody" class="center" style="padding:24px 0"><span class="spin"></span></div>`, null, () => { CI = null; });
+  const box = sheet(`<h2 style="font-size:20px">${kind === 'in' ? '🟢 เข้างาน' : '🔴 ออกงาน'}</h2><div id="ciBody" class="center" style="padding:24px 0"><span class="spin"></span></div>`, null, () => { stopWatch(); CI = null; });
   try {
     const r = await call('ciStart', { kind });
     if (!CI) return;
@@ -466,11 +525,14 @@ function paintCi(msg) {
   const body = $('#ciBody'); if (!body || !CI) return;
   body.className = '';
   const n = nearest();
+  const focus = n ? n.s : CI.sites[0];
+  const go = CI.pos && n ? (n.d <= n.s.radius ? '<div class="ci-go in">✅ คุณอยู่ในวงสีเขียวแล้ว กดเช็คอินได้เลย</div>' : `<div class="ci-go out">🚶 เดินเข้าวงสีเขียวอีกประมาณ ${esc(distText(Math.max(1, n.d - n.s.radius)))} (ตามเส้นประ)</div>`) : '';
+  const mapHtml = ciMap(CI.sites, CI.pos, focus) + go;
   const locTxt = CI.pos ? (n ? (n.d <= n.s.radius ? `<span class="chip ok">ในพื้นที่</span> ${esc(n.s.name)} · ห่าง ${esc(distText(n.d))}` : `<span class="chip warn">นอกพื้นที่</span> ห่าง ${esc(n.s.name)} ${esc(distText(n.d))} (บันทึกได้ แต่ HR จะตรวจ)`) : 'ได้ตำแหน่งแล้ว')
     + `<div class="sub">ความแม่นยำ ±${Math.round(CI.pos.acc || 0)} ม.</div>` : CI.locErr ? `<div class="note bad" style="margin:4px 0">${CI.locErr}</div><button class="btn block" id="ciLoc">📍 ลองอ่านตำแหน่งอีกครั้ง</button>${LIVE ? '' : '<button class="btn ghost block" id="ciFake">ใช้ตำแหน่งตัวอย่าง (โหมดทดลอง)</button>'}`
     : '<span class="spin" style="vertical-align:middle"></span> กำลังอ่านตำแหน่ง GPS…';
   body.innerHTML = `
-    <div class="step ${CI.pos ? 'done' : ''}"><div class="n">${CI.pos ? '✓' : '1'}</div><div class="sp"><b>ตำแหน่งของคุณ</b><div>${locTxt}</div></div></div>
+    <div class="step ${CI.pos ? 'done' : ''}"><div class="n">${CI.pos ? '✓' : '1'}</div><div class="sp"><b>ตำแหน่งของคุณ</b><div>${locTxt}</div>${mapHtml}${CI.pos ? '<div class="sub">ตำแหน่งขยับตามตัวคุณอัตโนมัติ</div>' : ''}</div></div>
     <div class="step ${CI.photo ? 'done' : ''}"><div class="n">${CI.photo ? '✓' : '2'}</div><div class="sp"><b>ถ่ายเซลฟี่หน้าตัวเอง พร้อมทำท่านี้</b>
       <div class="pose">${esc(CI.pose)}</div>
       ${CI.photo ? `<img class="preview" src="${CI.photo}" alt="รูปที่ถ่าย">` : ''}
@@ -486,17 +548,25 @@ function paintCi(msg) {
 }
 function getLoc() {
   if (!navigator.geolocation) { CI.locErr = 'มือถือนี้อ่านตำแหน่งไม่ได้'; return paintCi(); }
-  navigator.geolocation.getCurrentPosition(p => {
+  stopWatch();
+  const ok = p => {
     if (!CI) return;
-    CI.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; CI.locErr = ''; paintCi();
-  }, err => {
+    const np = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }, op = CI.pos;
+    if (op && distM(op, np) < 3 && Math.abs((op.acc || 0) - (np.acc || 0)) < 5) return; // ขยับน้อยมาก ไม่ต้องวาดใหม่
+    CI.pos = np; CI.locErr = ''; if (!CI.saving) paintCi();
+  };
+  const fail = err => {
     if (!CI) return;
+    if (CI.pos) return; // เคยได้ตำแหน่งแล้ว ใช้ค่าเดิมต่อ
     const ios = /iPhone|iPad/.test(navigator.userAgent);
     CI.locErr = err.code === 1
       ? 'ยังไม่ได้อนุญาตให้อ่านตำแหน่ง<br>' + (ios ? 'iPhone: ตั้งค่า → ความเป็นส่วนตัวและความปลอดภัย → บริการหาตำแหน่ง → เปิด และเลือก Safari/Chrome เป็น "ขณะใช้แอป"' : 'Android: แตะไอคอนหน้าที่อยู่เว็บ → สิทธิ์ → ตำแหน่ง → อนุญาต และเปิด GPS ของเครื่อง')
       : err.code === 3 ? 'อ่านตำแหน่งนานเกินไป ลองออกไปที่โล่งหรือเปิด GPS แล้วลองใหม่' : 'อ่านตำแหน่งไม่ได้ เปิด GPS แล้วลองใหม่';
-    paintCi();
-  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    stopWatch(); paintCi();
+  };
+  const opt = { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 };
+  if (navigator.geolocation.watchPosition) CI.watch = navigator.geolocation.watchPosition(ok, fail, opt);
+  else navigator.geolocation.getCurrentPosition(ok, fail, opt);
 }
 $('#cam').addEventListener('change', async ev => {
   const f = ev.target.files && ev.target.files[0];
@@ -529,7 +599,7 @@ async function saveCi() {
     if (!CI) return;
     CI.saving = false;
     if (r.ok) {
-      const s = r.saved; closeSheet(); CI = null;
+      const s = r.saved; stopWatch(); closeSheet(); CI = null;
       H = r.home; lastLoad = Date.now(); TAB = 'home'; render();
       sheet(`<div class="center"><div style="font-size:52px">✅</div><h2>บันทึก${s.kind === 'in' ? 'เข้างาน' : 'ออกงาน'}แล้ว</h2>
         <p class="clock num" style="margin:4px 0">${esc(s.time)} น.</p><p class="sub">${esc(thDate(s.date))}${s.siteName ? ' · ' + esc(s.siteName) : ''}</p>
