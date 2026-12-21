@@ -73,6 +73,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tl{list-style:none;margin:10px 0 0;padding:0}
 .tl li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .tl li:first-child{border-top:0}
+.tl .late-t{color:var(--bad)}
+.flags{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .ci-th{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--ac-l);flex:none;cursor:zoom-in;border:0;padding:0;display:block}
 .ci-th.none{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mute,#62667e);cursor:default}
 .ph-big{position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:12px}
@@ -327,7 +329,9 @@ function viewHome() {
   const last = H.ci.filter(c => c.status !== 'rejected')[0];
   const workDay = d.kind === 'work' || d.kind === 'unscheduled';
   const dayChip = d.leave ? `<span class="chip warn">ลา: ${esc(d.leave)}</span>` : d.holiday ? `<span class="chip ok">วันหยุด: ${esc(d.holiday)}</span>` : workDay ? '<span class="chip">วันทำงาน</span>' : `<span class="chip ok">${esc(d.kindText || 'วันหยุด')}</span>`;
-  const hint = !last || (last.kind === 'out' && last.date !== H.today) ? 'ยังไม่ได้ลงเวลาเข้างานวันนี้' : last.kind === 'in' ? 'เข้างานแล้วเมื่อ ' + last.time + ' น. · อย่าลืมกดออกงานตอนเลิกงาน' : 'ออกงานแล้วเมื่อ ' + last.time + ' น.';
+  const firstIn = H.ci.find(c => c.kind === 'in' && c.date === H.today && c.late != null);
+  const lateNote = firstIn && firstIn.late > 0 ? ` · <b style="color:var(--bad)">วันนี้สาย ${esc(minText(firstIn.late))}</b>` : '';
+  const hint = !last || (last.kind === 'out' && last.date !== H.today) ? 'ยังไม่ได้ลงเวลาเข้างานวันนี้' : last.kind === 'in' ? 'เข้างานแล้วเมื่อ ' + esc(last.time) + ' น.' + lateNote + ' · อย่าลืมกดออกงานตอนเลิกงาน' : 'ออกงานแล้วเมื่อ ' + esc(last.time) + ' น.' + lateNote;
   $('#view').innerHTML = `
     <section class="card">
       <div class="row"><div class="sp"><div class="sub">เวลาตอนนี้</div><div class="clock num" id="clk"></div></div>${dayChip}</div>
@@ -335,7 +339,7 @@ function viewHome() {
       ${H.ciReady ? `<div class="ci-btns">
         <button class="ci-btn ci-in" data-ci="in">🟢 เข้างาน<small>ถ่ายรูป + ตำแหน่ง</small></button>
         <button class="ci-btn ci-out" data-ci="out">🔴 ออกงาน<small>ถ่ายรูป + ตำแหน่ง</small></button></div>
-        <p class="sub" style="margin:10px 0 0">${esc(hint)}</p>`
+        <p class="sub" style="margin:10px 0 0">${hint}</p>`
       : '<div class="note warn">ยังเช็คอินไม่ได้ HR ยังไม่ได้ตั้งจุดเช็คอิน</div>'}
     </section>
     <section class="card"><h3 style="font-size:17px">ลงเวลาล่าสุด</h3>
@@ -362,10 +366,13 @@ function tick() {
   f(); clkTimer = setInterval(f, 10000);
 }
 function ciItem(c) {
-  const flag = c.status === 'rejected' ? `<span class="chip bad">ไม่นับ</span>` : c.inArea ? '<span class="chip ok">ในพื้นที่</span>' : '<span class="chip warn">นอกพื้นที่</span>';
+  const area = c.status === 'rejected' ? `<span class="chip bad">ไม่นับ</span>` : c.inArea ? '<span class="chip ok">ในพื้นที่</span>' : '<span class="chip warn">นอกพื้นที่</span>';
+  const late = c.status !== 'rejected' && c.late > 0;
+  const punct = c.status === 'rejected' || c.late == null ? '' : late ? `<span class="chip bad">สาย ${esc(minText(c.late))}</span>` : '<span class="chip ok">ตรงเวลา</span>';
+  const flag = `<div class="flags">${punct}${area}</div>`;
   const th = c.photo && c.id ? `<button class="ci-th" data-ph="${esc(c.id)}" data-cap="${esc((c.kind === 'in' ? 'เข้างาน ' : 'ออกงาน ') + c.time + ' น. · ' + thDate(c.date))}" aria-label="ดูรูปเช็คอิน"${PH[c.id] ? ` style="background:url('${PH[c.id]}') center/cover"` : ''}></button>` : `<div class="ico">${c.kind === 'in' ? '🟢' : '🔴'}</div>`;
-  return `<li>${th}<div class="sp"><b>${th.startsWith('<button') ? (c.kind === 'in' ? '🟢 ' : '🔴 ') : ''}${c.kind === 'in' ? 'เข้างาน' : 'ออกงาน'} ${esc(c.time)} น.</b>
-    <div class="sub">${esc(thDate(c.date))}${c.siteName ? ' · ' + esc(c.siteName) : ''}${c.dist != null ? ' · ห่าง ' + esc(distText(c.dist)) : ''}${c.reviewNote ? ' · ' + esc(c.reviewNote) : ''}</div></div>${flag}</li>`;
+  return `<li>${th}<div class="sp"><b>${th.startsWith('<button') ? (c.kind === 'in' ? '🟢 ' : '🔴 ') : ''}${c.kind === 'in' ? 'เข้างาน' : 'ออกงาน'} <span class="${late ? 'late-t' : ''}">${esc(c.time)} น.</span></b>
+    <div class="sub">${esc(thDate(c.date))}${c.siteName ? ' · ' + esc(c.siteName) : ''}${c.dist != null ? ' · ห่าง ' + esc(distText(c.dist)) : ''}${late && c.start ? ' · เวลางานเริ่ม ' + esc(c.start) + ' น.' : ''}${c.reviewNote ? ' · ' + esc(c.reviewNote) : ''}</div></div>${flag}</li>`;
 }
 /* รูปเช็คอินของตัวเอง: โหลดรูปย่อทีหลัง (ไม่ให้หน้าแรกช้า) · จำไว้ในหน่วยความจำ · แตะเพื่อดูรูปใหญ่ */
 const PH = {};
@@ -691,7 +698,7 @@ const Demo = {
       pinHash: store.get('hr_emp_demo_pin') || '', devices: JSON.parse(store.get('hr_emp_demo_dev') || '[]'), n: 0,
       emp: { firstName: 'สมชาย', lastName: 'ใจดี', nickname: 'ชาย', code: 'EMP001', position: 'พนักงานคลังสินค้า', dept: 'คลังสินค้า' },
       sites: [{ name: 'โกดังหลัก', lat: 13.7563, lng: 100.5018, radius: 150 }],
-      photos: {}, ci: [{ id: 'dci1', kind: 'in', date: addDays(t, -1), time: '07:52', inArea: true, siteName: 'โกดังหลัก', dist: 24, status: 'ok', channel: 'web' }, { id: 'dci2', kind: 'out', date: addDays(t, -1), time: '17:06', inArea: true, siteName: 'โกดังหลัก', dist: 31, status: 'ok', channel: 'web' }],
+      photos: {}, ci: [{ id: 'dci0a', kind: 'in', date: addDays(t, -2), time: '08:17', start: '08:00', late: 17, inArea: true, siteName: 'โกดังหลัก', dist: 18, status: 'ok', channel: 'web' }, { id: 'dci0b', kind: 'out', date: addDays(t, -2), time: '17:02', inArea: true, siteName: 'โกดังหลัก', dist: 22, status: 'ok', channel: 'web' }, { id: 'dci1', kind: 'in', date: addDays(t, -1), time: '07:52', start: '08:00', late: 0, inArea: true, siteName: 'โกดังหลัก', dist: 24, status: 'ok', channel: 'web' }, { id: 'dci2', kind: 'out', date: addDays(t, -1), time: '17:06', inArea: true, siteName: 'โกดังหลัก', dist: 31, status: 'ok', channel: 'web' }],
       leaves: [{ no: 'LV-0007', type: 'ลาป่วย', from: addDays(t, -9), to: addDays(t, -9), part: 'full', days: 1, status: 'approved', decidedBy: 'ธนา' }],
       ots: [{ no: 'OT-0012', date: addDays(t, -3), start: '17:30', end: '20:00', mins: 150, status: 'approved', decidedBy: 'ธนา' }],
       bal: [{ id: 'lt_sick', name: 'ลาป่วย', paidAll: false, quota: 30, used: 1, remaining: 29, pending: 0, unpaid: 0 }, { id: 'lt_personal', name: 'ลากิจ', quota: 3, used: 0, remaining: 3, pending: 0, unpaid: 0 },
@@ -727,7 +734,8 @@ const Demo = {
       case 'ciStart': d.kind = q.kind; return { ok: true, nonce: 'demo' + (++d.n), kind: q.kind, pose: ['✌️ ชู 2 นิ้ว', '👍 ยกนิ้วโป้ง', '🖐️ ชูมือ 5 นิ้ว', '👌 ทำมือโอเค'][d.n % 4], sites: d.sites };
       case 'ciSubmit': {
         const s = d.sites[0], dist = distM(s, { lat: q.lat, lng: q.lng }), now = new Date();
-        const c = { id: 'dci' + (d.ci.length + 1), photo: !!q.photo, kind: d.kind, date: t, time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), inArea: dist <= s.radius, siteName: s.name, dist, status: 'ok', channel: 'web' };
+        const hmNow = now.getHours() * 60 + now.getMinutes(), firstIn = d.kind === 'in' && !d.ci.some(x => x.kind === 'in' && x.date === t);
+        const c = { id: 'dci' + (d.ci.length + 1), photo: !!q.photo, kind: d.kind, date: t, ...(firstIn && dow(t) !== 0 ? { start: '08:00', late: Math.max(0, hmNow - 480) } : {}), time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), inArea: dist <= s.radius, siteName: s.name, dist, status: 'ok', channel: 'web' };
         if (q.photo) d.photos[c.id] = q.photo; d.ci.push(c); return { ok: true, saved: c, home: this.home() };
       }
       case 'leaveCheck': case 'leaveSubmit': {
