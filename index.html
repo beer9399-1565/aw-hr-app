@@ -171,6 +171,7 @@ const GAS = !!(window.google && google.script && google.script.run);
    (หน้า script.google.com เปิดไม่ได้ในมือถือบางเครื่องที่ล็อกอิน Google ไว้หลายบัญชี) */
 const API = ((document.querySelector('meta[name="hr-api"]') || {}).content || '').trim();
 const LIVE = GAS || !!API;
+const APP_VER = '2026-12-22b'; // เลขเวอร์ชันหน้าแอป (ส่งไปกับการบันทึกเช็คอิน ให้รู้ว่ามือถือใช้หน้าเวอร์ชันไหน)
 let U = '', DK = '';
 const dkKey = () => 'hr_emp_dk_' + U.slice(0, 12);
 function readU() {
@@ -640,7 +641,7 @@ async function saveCi() {
   if (!CI || CI.saving || !CI.ready || !CI.pos || !CI.photo) return;
   CI.saving = true; ciMsg(); paintSave();
   try {
-    const r = await call('ciSubmit', { nonce: CI.nonce, lat: CI.pos.lat, lng: CI.pos.lng, acc: CI.pos.acc, photo: CI.photo, thumb: CI.thumb || '', age: CI.age + (Date.now() - (CI.shotAt || Date.now())) });
+    const r = await call('ciSubmit', { cv: APP_VER, nonce: CI.nonce, lat: CI.pos.lat, lng: CI.pos.lng, acc: CI.pos.acc, photo: CI.photo, thumb: CI.thumb || '', age: CI.age + (Date.now() - (CI.shotAt || Date.now())) });
     if (!CI) return;
     CI.saving = false;
     if (r.ok) {
