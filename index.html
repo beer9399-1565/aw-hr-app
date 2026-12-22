@@ -171,7 +171,7 @@ const GAS = !!(window.google && google.script && google.script.run);
    (หน้า script.google.com เปิดไม่ได้ในมือถือบางเครื่องที่ล็อกอิน Google ไว้หลายบัญชี) */
 const API = ((document.querySelector('meta[name="hr-api"]') || {}).content || '').trim();
 const LIVE = GAS || !!API;
-const APP_VER = '2026-12-22b'; // เลขเวอร์ชันหน้าแอป (ส่งไปกับการบันทึกเช็คอิน ให้รู้ว่ามือถือใช้หน้าเวอร์ชันไหน)
+const APP_VER = '2026-12-22c'; // เลขเวอร์ชันหน้าแอป (ส่งไปกับการบันทึกเช็คอิน ให้รู้ว่ามือถือใช้หน้าเวอร์ชันไหน)
 let U = '', DK = '';
 const dkKey = () => 'hr_emp_dk_' + U.slice(0, 12);
 function readU() {
@@ -337,13 +337,17 @@ function viewHome() {
   const last = H.ci.filter(c => c.status !== 'rejected')[0];
   const workDay = d.kind === 'work' || d.kind === 'unscheduled';
   const dayChip = d.leave ? `<span class="chip warn">ลา: ${esc(d.leave)}</span>` : d.holiday ? `<span class="chip ok">วันหยุด: ${esc(d.holiday)}</span>` : workDay ? '<span class="chip">วันทำงาน</span>' : `<span class="chip ok">${esc(d.kindText || 'วันหยุด')}</span>`;
-  const firstIn = H.ci.find(c => c.kind === 'in' && c.date === H.today && c.late != null);
-  const lateNote = firstIn && firstIn.late > 0 ? ` · <b style="color:var(--bad)">วันนี้สาย ${esc(minText(firstIn.late))}</b>` : '';
-  const hint = !last || (last.kind === 'out' && last.date !== H.today) ? 'ยังไม่ได้ลงเวลาเข้างานวันนี้' : last.kind === 'in' ? 'เข้างานแล้วเมื่อ ' + esc(last.time) + ' น.' + lateNote + ' · อย่าลืมกดออกงานตอนเลิกงาน' : 'ออกงานแล้วเมื่อ ' + esc(last.time) + ' น.' + lateNote;
+  const two = !!(sh.r1End && sh.r2Start); // ทำงาน 2 รอบ
+  const lateMin = H.ci.filter(c => c.kind === 'in' && c.date === H.today && c.status !== 'rejected' && c.late > 0).reduce((s, c) => s + c.late, 0);
+  const lateNote = lateMin > 0 ? ` · <b style="color:var(--bad)">วันนี้สาย ${esc(minText(lateMin))}</b>` : '';
+  const r2Done = H.ci.some(c => c.kind === 'in' && c.date === H.today && c.round === 2 && c.status !== 'rejected');
+  const hint = !last || (last.kind === 'out' && last.date !== H.today) ? 'ยังไม่ได้ลงเวลาเข้างานวันนี้'
+    : last.kind === 'in' ? 'เข้างาน' + (last.round ? 'รอบ ' + last.round + ' ' : '') + 'แล้วเมื่อ ' + esc(last.time) + ' น.' + lateNote + ' · อย่าลืมกดออกงานตอนเลิก' + (two && last.round !== 2 ? 'รอบ 1 (' + esc(sh.r1End) + ' น.)' : 'งาน')
+    : 'ออกงานแล้วเมื่อ ' + esc(last.time) + ' น.' + lateNote + (two && workDay && !r2Done && last.date === H.today ? ` · <b>อย่าลืมกดเข้างานรอบ 2 ตอน ${esc(sh.r2Start)} น.</b>` : '');
   $('#view').innerHTML = `
     <section class="card">
       <div class="row"><div class="sp"><div class="sub">เวลาตอนนี้</div><div class="clock num" id="clk"></div></div>${dayChip}</div>
-      <div class="sub">เวลางาน${sh.name ? ' (' + esc(sh.name) + ')' : ''} ${esc(sh.start)}–${esc(sh.end)} น.${sh.overnight ? ' (เลิกงานวันถัดไป)' : ''}</div>
+      <div class="sub">เวลางาน${sh.name ? ' (' + esc(sh.name) + ')' : ''} ${two ? 'รอบ 1 ' + esc(sh.start) + '–' + esc(sh.r1End) + ' น. · รอบ 2 ' + esc(sh.r2Start) + '–' + esc(sh.end) + ' น.' : esc(sh.start) + '–' + esc(sh.end) + ' น.'}${sh.overnight ? ' (เลิกงานวันถัดไป)' : ''}</div>
       ${H.ciReady ? `<div class="ci-btns">
         <button class="ci-btn ci-in" data-ci="in">🟢 เข้างาน<small>ถ่ายรูป + ตำแหน่ง</small></button>
         <button class="ci-btn ci-out" data-ci="out">🔴 ออกงาน<small>ถ่ายรูป + ตำแหน่ง</small></button></div>
@@ -379,8 +383,8 @@ function ciItem(c) {
   const punct = c.status === 'rejected' || c.late == null ? '' : late ? `<span class="chip bad">สาย ${esc(minText(c.late))}</span>` : '<span class="chip ok">ตรงเวลา</span>';
   const flag = `<div class="flags">${punct}${area}</div>`;
   const th = c.photo && c.id ? `<button class="ci-th" data-ph="${esc(c.id)}" data-cap="${esc((c.kind === 'in' ? 'เข้างาน ' : 'ออกงาน ') + c.time + ' น. · ' + thDate(c.date))}" aria-label="ดูรูปเช็คอิน"${PH[c.id] ? ` style="background:url('${PH[c.id]}') center/cover"` : ''}></button>` : `<div class="ico">${c.kind === 'in' ? '🟢' : '🔴'}</div>`;
-  return `<li>${th}<div class="sp"><b>${th.startsWith('<button') ? (c.kind === 'in' ? '🟢 ' : '🔴 ') : ''}${c.kind === 'in' ? 'เข้างาน' : 'ออกงาน'} <span class="${late ? 'late-t' : ''}">${esc(c.time)} น.</span></b>
-    <div class="sub">${esc(thDate(c.date))}${c.siteName ? ' · ' + esc(c.siteName) : ''}${c.dist != null ? ' · ห่าง ' + esc(distText(c.dist)) : ''}${late && c.start ? ' · เวลางานเริ่ม ' + esc(c.start) + ' น.' : ''}${c.reviewNote ? ' · ' + esc(c.reviewNote) : ''}</div></div>${flag}</li>`;
+  return `<li>${th}<div class="sp"><b>${th.startsWith('<button') ? (c.kind === 'in' ? '🟢 ' : '🔴 ') : ''}${c.kind === 'in' ? 'เข้างาน' + (c.round ? 'รอบ ' + c.round : '') : 'ออกงาน'} <span class="${late ? 'late-t' : ''}">${esc(c.time)} น.</span></b>
+    <div class="sub">${esc(thDate(c.date))}${c.siteName ? ' · ' + esc(c.siteName) : ''}${c.dist != null ? ' · ห่าง ' + esc(distText(c.dist)) : ''}${late && c.start ? ' · เวลางาน' + (c.round ? 'รอบ ' + c.round + ' ' : '') + 'เริ่ม ' + esc(c.start) + ' น.' : ''}${c.reviewNote ? ' · ' + esc(c.reviewNote) : ''}</div></div>${flag}</li>`;
 }
 /* รูปเช็คอินของตัวเอง: โหลดรูปย่อทีหลัง (ไม่ให้หน้าแรกช้า) · จำไว้ในหน่วยความจำ · แตะเพื่อดูรูปใหญ่ */
 const PH = {};
