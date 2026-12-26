@@ -205,7 +205,7 @@ const GAS = !!(window.google && google.script && google.script.run);
    (หน้า script.google.com เปิดไม่ได้ในมือถือบางเครื่องที่ล็อกอิน Google ไว้หลายบัญชี) */
 const API = ((document.querySelector('meta[name="hr-api"]') || {}).content || '').trim();
 const LIVE = GAS || !!API;
-const APP_VER = '2026-12-26b'; // เลขเวอร์ชันหน้าแอป (ส่งไปกับการบันทึกเช็คอิน ให้รู้ว่ามือถือใช้หน้าเวอร์ชันไหน)
+const APP_VER = '2026-12-26c'; // เลขเวอร์ชันหน้าแอป (ส่งไปกับการบันทึกเช็คอิน ให้รู้ว่ามือถือใช้หน้าเวอร์ชันไหน)
 let U = '', DK = '';
 const dkKey = () => 'hr_emp_dk_' + U.slice(0, 12);
 function readU() {
@@ -551,9 +551,11 @@ function showMenu() {
 const STARS = ['เข้างานตรงเวลา', 'ลงเวลาครบ ไม่ออกก่อน', 'ถ่ายในพื้นที่ครบ'];
 const LEVEL = { gold: ['🥇 โกลด์', 'gold'], silver: ['🥈 ซิลเวอร์', 'silver'], bronze: ['🥉 บรอนซ์', 'bronze'] };
 const lvChip = l => LEVEL[l] ? `<span class="chip lv-${LEVEL[l][1]}">${LEVEL[l][0]}</span>` : '';
-const monthTh = m => TH_M[Number(m.slice(5)) - 1] + ' ' + (Number(m.slice(0, 4)) + 543);
+const monthTh = m => TH_M[Number(m.slice(5, 7)) - 1] + ' ' + (Number(m.slice(0, 4)) + 543);
 const pctText = p => String(p).replace(/\.0$/, '') + '%';
 function starDayOf(day) { const x = H.stars && H.stars.days.filter(x => x.d === day)[0]; return x || null; }
+/** ยังไม่ถึงวันเริ่มนับดาวที่ HR ตั้งไว้ → ข้อความบอกวันเริ่ม (ว่าง = นับแล้ว) */
+function starWait(day) { const f = H.stars && H.stars.cfg.from; return f && day < f ? 'เริ่มนับดาว ' + Number(f.slice(8)) + ' ' + monthTh(f) : ''; }
 function nextText(S) {
   const c = S.cfg, p = S.sum.pct;
   if (S.sum.days < c.minDays) return 'ทำงานครบอีก ' + (c.minDays - S.sum.days) + ' วัน จะเริ่มจัดระดับ';
@@ -566,7 +568,10 @@ function three(x) {
 function starCard() {
   const S = H.stars; if (!S) return '';
   const w = shiftNow(), x = starDayOf(w.day), work = (w.info.kind === 'work' || w.info.kind === 'unscheduled') && !(w.info.leave && !w.info.leave.includes('ครึ่งวัน'));
-  const left = S.cfg.streak - S.sum.streak % S.cfg.streak;
+  const left = S.cfg.streak - S.sum.streak % S.cfg.streak, wait = starWait(w.day);
+  if (wait) return `<button class="card st-card" type="button" data-star><div class="sub">⭐ ดาวของฉัน</div><div style="font-size:20px;font-weight:700;margin-top:2px">${esc(wait)}</div>
+    <div class="sub" style="margin-top:4px">ทุกคนเริ่มจากศูนย์พร้อมกัน · ช่วงนี้ลงเวลาตามปกติ ยังไม่นับดาว</div>
+    <div class="sub" style="margin-top:8px;color:var(--ac)">แตะเพื่อดูวิธีได้ดาว ›</div></button>`;
   return `<button class="card st-card" type="button" data-star><div class="row"><div class="sp"><div class="sub">⭐ ดาวของฉัน · ${esc(monthTh(S.sum.month))}</div><div class="st-n">${S.sum.stars} <small style="font-size:15px;color:var(--muted);font-weight:500">ดาว</small></div></div>
       <div style="text-align:right">${lvChip(S.sum.level)}<div style="margin-top:4px;font-weight:600">🔥 ตรงเวลา ${S.sum.streak} วันติด</div></div></div>
     ${S.sum.pct == null ? '' : `<div class="st-bar"><i style="width:${Math.min(100, S.sum.pct)}%"></i></div>`}
@@ -578,10 +583,11 @@ function starSheet() {
   const S = H.stars; if (!S) return;
   const c = S.cfg, medal = ['', '🥇', '🥈', '🥉'], list = S.top.length ? S.top : S.lastTop;
   const why = x => !x.fin ? 'ยังไม่จบวัน' : [x.late ? 'สาย ' + minText(x.late) : '', x.s[0] === 0 && !x.late ? 'ไม่มีเวลาเข้า' + (x.need > 1 && x.inN ? 'บางรอบ' : '') : '', x.s[1] === 0 ? (x.early ? 'ออกก่อน ' + minText(x.early) : 'ลงเวลาไม่ครบ') : '', x.s[2] === 0 ? (x.out ? 'มีรูปนอกพื้นที่' : 'รูปไม่ครบ') : ''].filter(Boolean).join(' · ') || 'ครบทุกดวง 🎉';
+  const wait = starWait(shiftNow().day);
   sheet(`<h2 style="font-size:20px">⭐ ดาวของฉัน</h2>
-    <div class="row" style="margin:8px 0"><div class="sp"><div class="st-n">${S.sum.stars} <small style="font-size:15px;color:var(--muted);font-weight:500">ดาว · ${esc(monthTh(S.sum.month))}</small></div>
-      <div class="sub">ตรงเวลา ${S.sum.onTime} จาก ${S.sum.days} วัน${S.sum.bonus ? ' · รวมโบนัส ' + S.sum.bonus + ' ดาว' : ''}${S.last ? '<br>เดือนก่อน ' + S.last.stars + ' ดาว' + (S.last.level ? ' · ' + LEVEL[S.last.level][0] : '') : ''}</div></div>${lvChip(S.sum.level)}</div>
-    ${c.top ? `<h3 style="font-size:16px;margin-top:14px">🏆 3 อันดับแรก${S.top.length || !list.length ? '' : ' ของเดือนก่อน'}</h3>
+    ${wait ? `<div class="note ok" style="margin:8px 0"><b>${esc(wait)}</b><br>ทุกคนเริ่มจากศูนย์พร้อมกัน ช่วงนี้ลงเวลาตามปกติ ยังไม่นับดาว</div>` : `<div class="row" style="margin:8px 0"><div class="sp"><div class="st-n">${S.sum.stars} <small style="font-size:15px;color:var(--muted);font-weight:500">ดาว · ${esc(monthTh(S.sum.month))}</small></div>
+      <div class="sub">ตรงเวลา ${S.sum.onTime} จาก ${S.sum.days} วัน${S.sum.bonus ? ' · รวมโบนัส ' + S.sum.bonus + ' ดาว' : ''}${S.last ? '<br>เดือนก่อน ' + S.last.stars + ' ดาว' + (S.last.level ? ' · ' + LEVEL[S.last.level][0] : '') : ''}</div></div>${lvChip(S.sum.level)}</div>`}
+    ${c.top && !wait ? `<h3 style="font-size:16px;margin-top:14px">🏆 3 อันดับแรก${S.top.length || !list.length ? '' : ' ของเดือนก่อน'}</h3>
     ${list.length ? list.map(t => `<div class="rk ${t.me ? 'me' : ''}"><span class="m">${medal[t.rank]}</span><b class="sp">${esc(t.n)}${t.me ? ' (คุณ)' : ''}</b><span>${t.stars} ⭐</span><span class="sub">${pctText(t.pct)}</span></div>`).join('') : `<p class="sub" style="margin:6px 0">เริ่มจัดอันดับเมื่อมีคนทำงานครบ ${c.minDays} วันในเดือนนี้</p>`}` : ''}
     ${S.days.length ? `<h3 style="font-size:16px;margin-top:14px">วันทำงานล่าสุด</h3><div class="list">${S.days.slice().reverse().map(x => `<div class="it row"><div class="sp"><b>${esc(thDate(x.d))}</b><div class="sub">${esc(why(x))}</div></div><span style="white-space:nowrap" aria-label="${x.s.filter(v => v === 1).length} ดาว">${x.s.map(v => `<span style="${v === 1 ? '' : 'filter:grayscale(1);opacity:.25'}">⭐</span>`).join('')}</span></div>`).join('')}</div>` : ''}
     <div class="note" style="margin-top:14px"><b>ได้ดาวยังไง</b> · วันละ 3 ดาว<br>1. เข้างานตรงเวลา (งาน 2 รอบต้องตรงทั้ง 2 รอบ)<br>2. ลงเวลาเข้า-ออกครบ และไม่ออกก่อนเวลา<br>3. ถ่ายรูปในพื้นที่ครบทุกครั้ง<br>🔥 ตรงเวลาติดกันทุก ${c.streak} วันทำงาน โบนัส +${c.bonus} ดาว<br>วันหยุดและวันลาไม่นับ และไม่ทำให้วันต่อเนื่องขาด · รูปที่ HR ไม่นับจะไม่ได้ดาว · ดาวไม่เกี่ยวกับการหักเงิน</div>
@@ -615,7 +621,7 @@ function doneSheet(s, photo, old) {
     <p class="sub" style="margin:0 0 8px">${esc(thDate(s.date))}${day < s.date ? ' · นับเป็นของเมื่อคืน (' + esc(thDate(day)) + ')' : ''}${s.siteName ? ' · ' + esc(s.siteName) : ''}</p>
     ${s.inArea ? '<span class="chip ok">ในพื้นที่</span>' : '<div class="note warn">⚠ นอกพื้นที่ — HR จะตรวจรูปและตำแหน่ง</div>'}
     <div style="margin-top:8px">${msg}</div>
-    ${S ? `<div class="sub" style="margin-top:6px">เดือนนี้สะสม <b>${S.sum.stars} ⭐</b> · 🔥 ${S.sum.streak} วันติด</div>` : ''}
+    ${S && starWait(day) ? `<div class="sub" style="margin-top:6px">⭐ ${esc(starWait(day))}</div>` : S ? `<div class="sub" style="margin-top:6px">เดือนนี้สะสม <b>${S.sum.stars} ⭐</b> · 🔥 ${S.sum.streak} วันติด</div>` : ''}
     ${photo ? '<button class="btn block" id="dkGo" style="margin-top:12px">🎨 แต่งรูปเล่น ใส่กรอบและสติกเกอร์</button>' : ''}
     <button class="btn primary block" data-close style="margin-top:8px">ตกลง</button></div>`, box => { const b = $('#dkGo', box); if (b) b.onclick = () => decoSheet(photo, s, !!(x && x.s[0] === 1)); });
 }
