@@ -132,6 +132,35 @@ button,input,select,textarea{font:inherit;color:inherit}
 .busy .bx{background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(28,29,51,.25)}
 .busy .spin{width:36px;height:36px;border-width:4px}
 .busy b{display:block;font-family:"Bai Jamjuree",sans-serif;font-size:18px;margin:12px 0 4px}
+/* ดาว */
+.st-card{background:linear-gradient(135deg,#fffaf0,#f6f4ff);cursor:pointer;width:100%;text-align:left;display:block}
+.st-n{font:700 34px/1.1 "Bai Jamjuree",sans-serif;color:#b7791f}
+.st-bar{position:relative;height:10px;border-radius:999px;background:#ecebf7;margin:12px 0 6px;overflow:hidden}
+.st-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#fcd77f,#f6b73c)}
+.st-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.st-3>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.st-3 b{display:block;font-size:24px;line-height:1.2;filter:grayscale(1);opacity:.35}
+.st-3 .y{border-color:#fbe0a6;background:#fffbf0;color:#8a5a00}.st-3 .y b{filter:none;opacity:1}
+.st-3 .no b{opacity:.2}
+.lv-gold{background:#fdf0c8;color:#8a5a00}.lv-silver{background:#ebeef4;color:#4b5568}.lv-bronze{background:#fbe6d6;color:#8a4b1f}
+.rk{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.rk:first-child{border-top:0}
+.rk .m{font-size:24px;width:32px;text-align:center}
+.rk.me{background:#fffbf0;border-radius:12px;padding-left:8px;padding-right:8px}
+.big3{display:flex;justify-content:center;gap:10px;margin:10px 0 4px}
+.big3 span{font-size:44px;line-height:1.1;filter:grayscale(1);opacity:.25}
+.big3 .y{filter:none;opacity:1;animation:pop .55s cubic-bezier(.2,1.6,.4,1) both}
+.big3 .y:nth-child(2){animation-delay:.18s}.big3 .y:nth-child(3){animation-delay:.36s}
+@keyframes pop{0%{transform:scale(0) rotate(-40deg)}100%{transform:none}}
+.fly{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.fly i{position:absolute;top:-30px;font-style:normal;font-size:20px;animation:fall 1.9s ease-in both}
+@keyframes fall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(420px) rotate(220deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.big3 .y{animation:none}.fly{display:none}}
+/* แต่งรูป */
+.dk-cv{display:block;margin:8px auto;max-width:100%;max-height:50vh;border-radius:14px;box-shadow:var(--sh)}
+.dk-row{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px;-webkit-overflow-scrolling:touch}
+.dk-row button{flex:none;min-width:64px;min-height:56px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:12px;cursor:pointer;padding:4px 8px}
+.dk-row button b{display:block;font-size:22px;line-height:1.25}
+.dk-row button[aria-pressed=true]{border-color:var(--ac);background:var(--ac-l)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -176,7 +205,7 @@ const GAS = !!(window.google && google.script && google.script.run);
    (หน้า script.google.com เปิดไม่ได้ในมือถือบางเครื่องที่ล็อกอิน Google ไว้หลายบัญชี) */
 const API = ((document.querySelector('meta[name="hr-api"]') || {}).content || '').trim();
 const LIVE = GAS || !!API;
-const APP_VER = '2026-12-26a'; // เลขเวอร์ชันหน้าแอป (ส่งไปกับการบันทึกเช็คอิน ให้รู้ว่ามือถือใช้หน้าเวอร์ชันไหน)
+const APP_VER = '2026-12-26b'; // เลขเวอร์ชันหน้าแอป (ส่งไปกับการบันทึกเช็คอิน ให้รู้ว่ามือถือใช้หน้าเวอร์ชันไหน)
 let U = '', DK = '';
 const dkKey = () => 'hr_emp_dk_' + U.slice(0, 12);
 function readU() {
@@ -338,20 +367,22 @@ function render() {
 }
 
 function viewHome() {
-  const d = H.day, sh = d.shift;
+  const w = shiftNow(), d = w.info, sh = d.shift;
   const last = H.ci.filter(c => c.status !== 'rejected')[0];
   const workDay = d.kind === 'work' || d.kind === 'unscheduled';
   const dayChip = d.leave ? `<span class="chip warn">ลา: ${esc(d.leave)}</span>` : d.holiday ? `<span class="chip ok">วันหยุด: ${esc(d.holiday)}</span>` : workDay ? '<span class="chip">วันทำงาน</span>' : `<span class="chip ok">${esc(d.kindText || 'วันหยุด')}</span>`;
   const two = !!(sh.r1End && sh.r2Start); // ทำงาน 2 รอบ
-  const lateMin = H.ci.filter(c => c.kind === 'in' && c.date === H.today && c.status !== 'rejected' && c.late > 0).reduce((s, c) => s + c.late, 0);
+  const lateMin = H.ci.filter(c => c.kind === 'in' && wdOf(c) === w.day && c.status !== 'rejected' && c.late > 0).reduce((s, c) => s + c.late, 0);
   const lateNote = lateMin > 0 ? ` · <b style="color:var(--bad)">วันนี้สาย ${esc(minText(lateMin))}</b>` : '';
-  const r2Done = H.ci.some(c => c.kind === 'in' && c.date === H.today && c.round === 2 && c.status !== 'rejected');
-  const hint = !last || (last.kind === 'out' && last.date !== H.today) ? 'ยังไม่ได้ลงเวลาเข้างานวันนี้'
+  const r2Done = H.ci.some(c => c.kind === 'in' && wdOf(c) === w.day && c.round === 2 && c.status !== 'rejected');
+  const cur = last && (wdOf(last) === w.day || sh.overnight);
+  const hint = !last || !cur ? 'ยังไม่ได้ลงเวลาเข้างานวันนี้'
     : last.kind === 'in' ? 'เข้างาน' + (last.round ? 'รอบ ' + last.round + ' ' : '') + 'แล้วเมื่อ ' + esc(last.time) + ' น.' + lateNote + ' · อย่าลืมกดออกงานตอนเลิก' + (two && last.round !== 2 ? 'รอบ 1 (' + esc(sh.r1End) + ' น.)' : 'งาน')
-    : 'ออกงานแล้วเมื่อ ' + esc(last.time) + ' น.' + lateNote + (two && workDay && !r2Done && last.date === H.today ? ` · <b>อย่าลืมกดเข้างานรอบ 2 ตอน ${esc(sh.r2Start)} น.</b>` : '');
+    : 'ออกงานแล้วเมื่อ ' + esc(last.time) + ' น.' + lateNote + (two && workDay && !r2Done && !w.night ? ` · <b>อย่าลืมกดเข้างานรอบ 2 ตอน ${esc(sh.r2Start)} น.</b>` : '');
   $('#view').innerHTML = `
     <section class="card">
       <div class="row"><div class="sp"><div class="sub">เวลาตอนนี้</div><div class="clock num" id="clk"></div></div>${dayChip}</div>
+      ${w.night ? `<div class="note" style="margin:6px 0">🌙 ยังเป็นงานของเมื่อคืน (${esc(thDate(w.day))}) · กดออกงานได้ถึง ${esc(hmText(d.until))} น. ระบบนับเป็นของเมื่อคืนให้</div>` : ''}
       <div class="sub">เวลางาน${sh.name ? ' (' + esc(sh.name) + ')' : ''} ${two ? 'รอบ 1 ' + esc(sh.start) + '–' + esc(sh.r1End) + ' น. · รอบ 2 ' + esc(sh.r2Start) + '–' + esc(sh.end) + ' น.' : esc(sh.start) + '–' + esc(sh.end) + ' น.'}${sh.overnight ? ' (เลิกงานวันถัดไป)' : ''}</div>
       ${H.ciReady ? `${two ? roundBox(1) + roundBox(2) : `<div class="ci-btns">
         <button class="ci-btn ci-in" data-ci="in">🟢 เข้างาน<small>ถ่ายรูป + ตำแหน่ง</small></button>
@@ -359,6 +390,7 @@ function viewHome() {
         <p class="sub" style="margin:10px 0 0">${hint}</p>`
       : '<div class="note warn">ยังเช็คอินไม่ได้ HR ยังไม่ได้ตั้งจุดเช็คอิน</div>'}
     </section>
+    ${starCard()}
     <section class="card"><h3 style="font-size:17px">ลงเวลาล่าสุด</h3>
       ${H.ci.length ? `<ul class="tl">${H.ci.slice(0, 6).map(ciItem).join('')}</ul>` : '<p class="sub" style="margin:8px 0 0">ยังไม่มีรายการวันนี้</p>'}
     </section>
@@ -372,11 +404,13 @@ function viewHome() {
   $('#view').onclick = ev => {
     if (bigPhoto(ev)) return;
     const c = ev.target.closest('[data-ci]'); if (c) return askCi(c.dataset.ci, Number(c.dataset.r) || 0);
+    if (ev.target.closest('[data-star]')) return starSheet();
     const g = ev.target.closest('[data-go]'); if (g) { TAB = g.dataset.go; render(); }
     const x = ev.target.closest('[data-a2hs]'); if (x) { store.set('hr_emp_a2hs', '1'); x.closest('section').remove(); }
   };
 }
 /* ---- รอบงาน + เตือนก่อนออกงาน ---- */
+const hmText = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
 const hmin = t => { const p = String(t || '').split(':').map(Number); return p.length > 1 && isFinite(p[0]) && isFinite(p[1]) ? p[0] * 60 + p[1] : null; };
 /** วันที่และเวลาไทยตอนนี้ (อิงนาฬิกาเซิร์ฟเวอร์ เผื่อมือถือตั้งเวลาผิด) */
 function thaiNow() {
@@ -384,18 +418,28 @@ function thaiNow() {
   return { date: t.toISOString().slice(0, 10), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
 }
 /** เวลางานวันนี้เป็นนาที · m = เวลาตอนนี้นับจากเที่ยงคืนของวันทำงาน (กะข้ามคืนเลยเที่ยงคืน +1440) · day = วันทำงาน · cut = เวลาแบ่งรอบ 1/รอบ 2 (เท่ากับที่ระบบ HR ใช้) */
+const wdOf = c => c.wd || c.date; // วันทำงานของรายการ (ออกงานหลังเที่ยงคืน = เมื่อวาน)
+/** หลังเที่ยงคืนแต่ยังเป็นงานของเมื่อคืนอยู่ไหม: เมื่อคืนเข้างานแล้วยังไม่ออก หรือเพิ่งออกไม่เกิน 2 ชม. */
+function nightOpen(n) {
+  const g = H.night;
+  if (!g || n.date !== H.today || n.min > g.until) return false;
+  const ok = H.ci.filter(c => c.status !== 'rejected');
+  if (ok.some(c => c.kind === 'in' && wdOf(c) === H.today)) return false;
+  const last = ok.filter(c => wdOf(c) === g.date)[0];
+  if (!last) return false;
+  return last.kind === 'in' || n.min + 1440 - (hmin(last.time) + (last.date > g.date ? 1440 : 0)) <= 120;
+}
 function shiftNow() {
-  const sh = H.day.shift, n = thaiNow(), s = hmin(sh.start), up = x => x + (x < s ? 1440 : 0);
-  const early = !!sh.overnight && n.min < s - 240;
-  const r = { sh, s, end: hmin(sh.end) + (sh.overnight ? 1440 : 0), m: n.min + (early ? 1440 : 0), day: early ? addDays(n.date, -1) : n.date, two: !!(sh.r1End && sh.r2Start) };
+  const n = thaiNow(), night = nightOpen(n), info = night ? H.night : H.day, sh = info.shift, s = hmin(sh.start), up = x => x + (x < s ? 1440 : 0);
+  const early = night || (!!sh.overnight && n.min < s - 240);
+  const r = { sh, s, info, night, end: hmin(sh.end) + (sh.overnight ? 1440 : 0), m: n.min + (early ? 1440 : 0), day: early ? addDays(n.date, -1) : n.date, two: !!(sh.r1End && sh.r2Start) };
   if (r.two) { r.r1End = up(hmin(sh.r1End)); r.cut = (r.r1End + up(hmin(sh.r2Start))) / 2; r.round = r.m < r.cut ? 1 : 2; }
   return r;
 }
 /** เวลาที่ลงไว้แล้วของวันทำงานนี้ (ไม่รวมที่ HR ไม่นับ) · r = 0 ทั้งวัน / 1 / 2 · เข้า = ครั้งแรก, ออก = ครั้งล่าสุด */
 function punched(w, kind, r) {
   const xs = H.ci.filter(c => c.kind === kind && c.status !== 'rejected').map(c => {
-    const m = hmin(c.time);
-    return c.date === w.day && !(w.sh.overnight && m < w.s - 240) ? { c, m } : w.sh.overnight && c.date === addDays(w.day, 1) && m < w.s - 240 ? { c, m: m + 1440 } : null;
+    return wdOf(c) === w.day ? { c, m: hmin(c.time) + (c.date > w.day ? 1440 : 0) } : null;
   }).filter(x => x && (!r || (x.m < w.cut) === (r === 1))).sort((a, b) => a.m - b.m);
   const x = kind === 'in' ? xs[0] : xs[xs.length - 1];
   return x ? x.c : null;
@@ -410,7 +454,7 @@ function roundBox(r) {
  *  ออกก่อนเวลา หรือออกซ้ำ = เตือน 1 ครั้ง แล้วกดยืนยันจึงถ่ายได้ (ไม่บล็อก) */
 async function askCi(kind, r) {
   if (thaiNow().date !== H.today) await reload(true); // เปิดแอปค้างข้ามวัน → โหลดเวลางานของวันนี้ก่อน
-  const w = shiftNow(), sh = w.sh, d = H.day;
+  const w = shiftNow(), sh = w.sh, d = w.info;
   if (w.two && r && r !== w.round) {
     const hh = String(Math.floor(w.cut / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(w.cut % 60)).padStart(2, '0');
     return sheet(`<div class="center"><div style="font-size:46px">🕒</div><h2 style="font-size:20px">${r === 2 ? 'ยังไม่ถึงรอบ 2' : 'เลยเวลารอบ 1 แล้ว'}</h2>
@@ -424,9 +468,9 @@ async function askCi(kind, r) {
   const prev = punched(w, 'out', rd);
   if (!early && !prev) return startCi(kind);
   sheet(`<div class="center"><div style="font-size:46px">⚠️</div>
-    <h2 style="font-size:21px">${early ? 'ยังไม่ถึงเวลา' + name : 'คุณกด' + name + 'ไปแล้ว'}</h2>
+    <h2 style="font-size:21px">${early ? 'ยังไม่ถึงเวลา' + name : 'คุณกด' + name + (rd ? ' ' : '') + 'ไปแล้ว'}</h2>
     ${early ? `<p style="margin:6px 0">เวลา${name}${rd ? ' ' : ''}ของคุณคือ <b>${esc(endT)} น.</b><br>เหลืออีก <b style="color:var(--bad)">${esc(minText(left))}</b></p>` : ''}
-    ${prev ? `<div class="note warn">${early ? 'วันนี้คุณกด' + name + 'ไปแล้วเมื่อ ' : 'บันทึกไว้แล้วเมื่อ '}<b>${esc(prev.time)} น.</b> · ถ้าถ่ายใหม่ ระบบจะใช้เวลาล่าสุด</div>` : ''}
+    ${prev ? `<div class="note warn">${early ? 'วันนี้คุณกด' + name + (rd ? ' ' : '') + 'ไปแล้วเมื่อ ' : 'บันทึกไว้แล้วเมื่อ '}<b>${esc(prev.time)} น.</b> · ถ้าถ่ายใหม่ ระบบจะใช้เวลาล่าสุด</div>` : ''}
     <button class="btn primary block" data-close style="margin-top:14px">${early ? 'ยังไม่' + name : 'ไม่ถ่ายซ้ำ'}</button>
     <button class="btn block" id="outGo" style="margin-top:8px">${prev && !early ? 'ถ่ายใหม่อีกครั้ง' : 'ยืนยัน' + name + (rd ? ' ' : '') + 'ตอนนี้'}</button></div>`, box => { $('#outGo', box).onclick = () => startCi('out'); });
 }
@@ -443,7 +487,7 @@ function ciItem(c) {
   const flag = `<div class="flags">${punct}${area}</div>`;
   const th = c.photo && c.id ? `<button class="ci-th" data-ph="${esc(c.id)}" data-cap="${esc((c.kind === 'in' ? 'เข้างาน ' : 'ออกงาน ') + c.time + ' น. · ' + thDate(c.date))}" aria-label="ดูรูปเช็คอิน"${PH[c.id] ? ` style="background:url('${PH[c.id]}') center/cover"` : ''}></button>` : `<div class="ico">${c.kind === 'in' ? '🟢' : '🔴'}</div>`;
   return `<li>${th}<div class="sp"><b>${th.startsWith('<button') ? (c.kind === 'in' ? '🟢 ' : '🔴 ') : ''}${c.kind === 'in' ? 'เข้างาน' + (c.round ? 'รอบ ' + c.round : '') : 'ออกงาน'} <span class="${late ? 'late-t' : ''}">${esc(c.time)} น.</span></b>
-    <div class="sub">${esc(thDate(c.date))}${c.siteName ? ' · ' + esc(c.siteName) : ''}${c.dist != null ? ' · ห่าง ' + esc(distText(c.dist)) : ''}${late && c.start ? ' · เวลางาน' + (c.round ? 'รอบ ' + c.round + ' ' : '') + 'เริ่ม ' + esc(c.start) + ' น.' : ''}${c.reviewNote ? ' · ' + esc(c.reviewNote) : ''}</div></div>${flag}</li>`;
+    <div class="sub">${esc(thDate(c.date))}${wdOf(c) < c.date ? ' · ของเมื่อคืน' : ''}${c.siteName ? ' · ' + esc(c.siteName) : ''}${c.dist != null ? ' · ห่าง ' + esc(distText(c.dist)) : ''}${late && c.start ? ' · เวลางาน' + (c.round ? 'รอบ ' + c.round + ' ' : '') + 'เริ่ม ' + esc(c.start) + ' น.' : ''}${c.reviewNote ? ' · ' + esc(c.reviewNote) : ''}</div></div>${flag}</li>`;
 }
 /* รูปเช็คอินของตัวเอง: โหลดรูปย่อทีหลัง (ไม่ให้หน้าแรกช้า) · จำไว้ในหน่วยความจำ · แตะเพื่อดูรูปใหญ่ */
 const PH = {};
@@ -500,6 +544,144 @@ function showMenu() {
       try { await call('logout'); } catch (e) { /* ออกฝั่งเครื่องก็พอ */ }
       store.del(dkKey()); DK = ''; closeSheet(); showPin(true, H.emp.firstName);
     };
+  });
+}
+
+/* =================================================================== ดาว (คิดที่เซิร์ฟเวอร์จากเวลาจริง หน้านี้แค่แสดง) */
+const STARS = ['เข้างานตรงเวลา', 'ลงเวลาครบ ไม่ออกก่อน', 'ถ่ายในพื้นที่ครบ'];
+const LEVEL = { gold: ['🥇 โกลด์', 'gold'], silver: ['🥈 ซิลเวอร์', 'silver'], bronze: ['🥉 บรอนซ์', 'bronze'] };
+const lvChip = l => LEVEL[l] ? `<span class="chip lv-${LEVEL[l][1]}">${LEVEL[l][0]}</span>` : '';
+const monthTh = m => TH_M[Number(m.slice(5)) - 1] + ' ' + (Number(m.slice(0, 4)) + 543);
+const pctText = p => String(p).replace(/\.0$/, '') + '%';
+function starDayOf(day) { const x = H.stars && H.stars.days.filter(x => x.d === day)[0]; return x || null; }
+function nextText(S) {
+  const c = S.cfg, p = S.sum.pct;
+  if (S.sum.days < c.minDays) return 'ทำงานครบอีก ' + (c.minDays - S.sum.days) + ' วัน จะเริ่มจัดระดับ';
+  const nx = [['บรอนซ์', c.bronze], ['ซิลเวอร์', c.silver], ['โกลด์', c.gold]].filter(x => p < x[1])[0];
+  return nx ? 'ถึง ' + nx[1] + '% ได้ระดับ' + nx[0] : 'ระดับสูงสุดแล้ว เก่งมาก!';
+}
+function three(x) {
+  return `<div class="st-3">${STARS.map((t, i) => { const v = x ? x.s[i] : null; return `<div class="${v === 1 ? 'y' : v === 0 ? 'no' : ''}"><b>⭐</b>${t}<br>${v === 1 ? 'ได้แล้ว' : v === 0 ? 'ไม่ได้' : 'รอลุ้น'}</div>`; }).join('')}</div>`;
+}
+function starCard() {
+  const S = H.stars; if (!S) return '';
+  const w = shiftNow(), x = starDayOf(w.day), work = (w.info.kind === 'work' || w.info.kind === 'unscheduled') && !(w.info.leave && !w.info.leave.includes('ครึ่งวัน'));
+  const left = S.cfg.streak - S.sum.streak % S.cfg.streak;
+  return `<button class="card st-card" type="button" data-star><div class="row"><div class="sp"><div class="sub">⭐ ดาวของฉัน · ${esc(monthTh(S.sum.month))}</div><div class="st-n">${S.sum.stars} <small style="font-size:15px;color:var(--muted);font-weight:500">ดาว</small></div></div>
+      <div style="text-align:right">${lvChip(S.sum.level)}<div style="margin-top:4px;font-weight:600">🔥 ตรงเวลา ${S.sum.streak} วันติด</div></div></div>
+    ${S.sum.pct == null ? '' : `<div class="st-bar"><i style="width:${Math.min(100, S.sum.pct)}%"></i></div>`}
+    <div class="sub">${S.sum.pct == null ? '' : 'ทำได้ ' + pctText(S.sum.pct) + ' · '}${esc(nextText(S))} · ตรงเวลาอีก ${left} วันได้โบนัส +${S.cfg.bonus}</div>
+    ${work || x ? three(x) : '<div class="sub" style="margin-top:8px">🌿 วันนี้วันหยุดของคุณ ไม่นับดาว และวันตรงเวลาต่อเนื่องไม่ขาด</div>'}
+    <div class="sub" style="margin-top:8px;color:var(--ac)">แตะเพื่อดูรายละเอียดและ 3 อันดับแรก ›</div></button>`;
+}
+function starSheet() {
+  const S = H.stars; if (!S) return;
+  const c = S.cfg, medal = ['', '🥇', '🥈', '🥉'], list = S.top.length ? S.top : S.lastTop;
+  const why = x => !x.fin ? 'ยังไม่จบวัน' : [x.late ? 'สาย ' + minText(x.late) : '', x.s[0] === 0 && !x.late ? 'ไม่มีเวลาเข้า' + (x.need > 1 && x.inN ? 'บางรอบ' : '') : '', x.s[1] === 0 ? (x.early ? 'ออกก่อน ' + minText(x.early) : 'ลงเวลาไม่ครบ') : '', x.s[2] === 0 ? (x.out ? 'มีรูปนอกพื้นที่' : 'รูปไม่ครบ') : ''].filter(Boolean).join(' · ') || 'ครบทุกดวง 🎉';
+  sheet(`<h2 style="font-size:20px">⭐ ดาวของฉัน</h2>
+    <div class="row" style="margin:8px 0"><div class="sp"><div class="st-n">${S.sum.stars} <small style="font-size:15px;color:var(--muted);font-weight:500">ดาว · ${esc(monthTh(S.sum.month))}</small></div>
+      <div class="sub">ตรงเวลา ${S.sum.onTime} จาก ${S.sum.days} วัน${S.sum.bonus ? ' · รวมโบนัส ' + S.sum.bonus + ' ดาว' : ''}${S.last ? '<br>เดือนก่อน ' + S.last.stars + ' ดาว' + (S.last.level ? ' · ' + LEVEL[S.last.level][0] : '') : ''}</div></div>${lvChip(S.sum.level)}</div>
+    ${c.top ? `<h3 style="font-size:16px;margin-top:14px">🏆 3 อันดับแรก${S.top.length || !list.length ? '' : ' ของเดือนก่อน'}</h3>
+    ${list.length ? list.map(t => `<div class="rk ${t.me ? 'me' : ''}"><span class="m">${medal[t.rank]}</span><b class="sp">${esc(t.n)}${t.me ? ' (คุณ)' : ''}</b><span>${t.stars} ⭐</span><span class="sub">${pctText(t.pct)}</span></div>`).join('') : `<p class="sub" style="margin:6px 0">เริ่มจัดอันดับเมื่อมีคนทำงานครบ ${c.minDays} วันในเดือนนี้</p>`}` : ''}
+    ${S.days.length ? `<h3 style="font-size:16px;margin-top:14px">วันทำงานล่าสุด</h3><div class="list">${S.days.slice().reverse().map(x => `<div class="it row"><div class="sp"><b>${esc(thDate(x.d))}</b><div class="sub">${esc(why(x))}</div></div><span style="white-space:nowrap" aria-label="${x.s.filter(v => v === 1).length} ดาว">${x.s.map(v => `<span style="${v === 1 ? '' : 'filter:grayscale(1);opacity:.25'}">⭐</span>`).join('')}</span></div>`).join('')}</div>` : ''}
+    <div class="note" style="margin-top:14px"><b>ได้ดาวยังไง</b> · วันละ 3 ดาว<br>1. เข้างานตรงเวลา (งาน 2 รอบต้องตรงทั้ง 2 รอบ)<br>2. ลงเวลาเข้า-ออกครบ และไม่ออกก่อนเวลา<br>3. ถ่ายรูปในพื้นที่ครบทุกครั้ง<br>🔥 ตรงเวลาติดกันทุก ${c.streak} วันทำงาน โบนัส +${c.bonus} ดาว<br>วันหยุดและวันลาไม่นับ และไม่ทำให้วันต่อเนื่องขาด · รูปที่ HR ไม่นับจะไม่ได้ดาว · ดาวไม่เกี่ยวกับการหักเงิน</div>
+    <p class="sub">บรอนซ์ ${c.bronze}% · ซิลเวอร์ ${c.silver}% · โกลด์ ${c.gold}% ของดาวที่ทำได้ในเดือน</p>
+    <button class="btn block" data-close>ปิด</button>`);
+}
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+/** หน้าต่างหลังบันทึกสำเร็จ: คำทักทาย + ดาวที่เพิ่งได้ + ปุ่มแต่งรูป · old = ดาวก่อนกด (เทียบว่าเพิ่งได้ดวงไหน) */
+function doneSheet(s, photo, old) {
+  const rec = H.ci.filter(c => c.id === s.id)[0] || s, day = wdOf(rec), x = starDayOf(day), S = H.stars, isIn = s.kind === 'in';
+  const ox = old && old.days.filter(d => d.d === day)[0], won = x ? x.s.filter((v, i) => v === 1 && !(ox && ox.s[i] === 1)).length : 0;
+  const bonus = S && old && S.sum.month === old.sum.month && S.sum.bonus > old.sum.bonus ? S.sum.bonus - old.sum.bonus : 0;
+  const n = x ? x.s.filter(v => v === 1).length : 0, hour = hmin(s.time) / 60;
+  const late = isIn && rec.late > 0;
+  const hi = isIn ? (late ? pickOne(['มาถึงแล้ว สู้ ๆ นะ 💪', 'ไม่เป็นไร เริ่มวันนี้ให้ดีที่สุด 🌤️']) : pickOne(hour < 12 ? ['อรุณสวัสดิ์ วันนี้ขอให้เป็นวันที่ดี ☀️', 'มาแล้ว! พร้อมลุยงานกันเลย 💪', 'เช้านี้สดใสมาก ขอให้งานราบรื่น 🌈'] : ['พร้อมลุยงานกันเลย 💪', 'ขอให้งานรอบนี้ราบรื่น 🌈', 'มาแล้ว! สู้ ๆ นะ ✨']))
+    : pickOne(['ขอบคุณสำหรับวันนี้ พักผ่อนเยอะ ๆ นะ 🌙', 'เก่งมาก วันนี้ทำได้ดีแล้ว 👏', 'กลับบ้านปลอดภัยนะ 🏡']);
+  let msg = '';
+  if (x) {
+    if (isIn && x.s[0] === 1 && won) msg = '<div class="note ok"><b>+1 ⭐ เข้างานตรงเวลา!</b> วันนี้เหลืออีก 2 ดาว รอตอนออกงาน</div>';
+    else if (isIn && x.s[0] === null) msg = '<div class="note ok"><b>รอบ 1 ตรงเวลา 👍</b> ตรงเวลารอบ 2 ด้วย ได้ดาวดวงแรก</div>';
+    else if (isIn && late) msg = `<div class="note warn">สาย ${esc(minText(rec.late))} · วันนี้ยังเก็บได้อีก 2 ดาว ลงเวลาให้ครบและถ่ายในพื้นที่</div>`;
+    else if (!isIn && x.fin) msg = `<b style="font-size:18px">วันนี้ได้ ${n} จาก 3 ดาว</b><div class="sub">${STARS.map((t, i) => (x.s[i] === 1 ? '✅ ' : '▫️ ') + t).join('<br>')}</div>`;
+    if (bonus) msg += `<div class="note ok"><b>🔥 ตรงเวลาติดกัน ${S.sum.streak} วัน โบนัส +${bonus} ดาว!</b></div>`;
+    if (!s.inArea) msg += '<div class="note warn">รูปนี้อยู่นอกพื้นที่ ถ่ายใหม่ในวงสีเขียวได้ จะได้ไม่พลาดดาวดวงที่ 3</div>';
+  }
+  const showStars = x && (won || (!isIn && x.fin));
+  sheet(`<div class="center" style="position:relative">${won || bonus ? `<div class="fly" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i style="left:${4 + i * 8}%;animation-delay:${(i * 7 % 12) / 14}s">${['⭐', '✨', '🎉'][i % 3]}</i>`).join('')}</div>` : ''}
+    ${showStars ? `<div class="big3" role="img" aria-label="${n} ดาว">${x.s.map(v => `<span class="${v === 1 ? 'y' : ''}">⭐</span>`).join('')}</div>` : '<div style="font-size:52px">✅</div>'}
+    <h2>บันทึก${isIn ? 'เข้างาน' : 'ออกงาน'}แล้ว</h2>
+    <p class="clock num" style="margin:4px 0">${esc(s.time)} น.</p><p style="margin:0 0 6px;font-weight:600">${hi}</p>
+    <p class="sub" style="margin:0 0 8px">${esc(thDate(s.date))}${day < s.date ? ' · นับเป็นของเมื่อคืน (' + esc(thDate(day)) + ')' : ''}${s.siteName ? ' · ' + esc(s.siteName) : ''}</p>
+    ${s.inArea ? '<span class="chip ok">ในพื้นที่</span>' : '<div class="note warn">⚠ นอกพื้นที่ — HR จะตรวจรูปและตำแหน่ง</div>'}
+    <div style="margin-top:8px">${msg}</div>
+    ${S ? `<div class="sub" style="margin-top:6px">เดือนนี้สะสม <b>${S.sum.stars} ⭐</b> · 🔥 ${S.sum.streak} วันติด</div>` : ''}
+    ${photo ? '<button class="btn block" id="dkGo" style="margin-top:12px">🎨 แต่งรูปเล่น ใส่กรอบและสติกเกอร์</button>' : ''}
+    <button class="btn primary block" data-close style="margin-top:8px">ตกลง</button></div>`, box => { const b = $('#dkGo', box); if (b) b.onclick = () => decoSheet(photo, s, !!(x && x.s[0] === 1)); });
+}
+
+/* =================================================================== แต่งรูปเล่น: กรอบอยู่รอบรูป ไม่บังหน้า · รูปที่แต่งอยู่ในมือถือเท่านั้น ไม่ส่งเข้าระบบ (HR เห็นรูปจริงที่ถ่าย) */
+const FRAMES = [
+  ['ดาวทอง', '⭐', '#fff3cf', '#ffe3a1', '#8a5a00', ['⭐', '🌟', '✨']],
+  ['หัวใจ', '💗', '#ffeaf1', '#ffd3e2', '#a53a63', ['💗', '💕', '🌷']],
+  ['ดอกไม้', '🌼', '#eaf8ee', '#cfeed8', '#2f6b45', ['🌼', '🌸', '🍀']],
+  ['ท้องฟ้า', '🌈', '#e8f4ff', '#cbe5ff', '#2b5c8a', ['☁️', '🌈', '☀️']],
+  ['ออฟฟิศ', '💜', '#efeffc', '#d9d8fa', '#4847c0', ['💜', '✨', '📎']],
+  ['คาเฟ่', '☕', '#f8efe4', '#ecd9c0', '#75502a', ['☕', '🧁', '🍪']],
+  ['ไลฟ์', '🎤', '#f6eaff', '#e4cdfb', '#6d3aa0', ['🎤', '🎬', '💫']],
+  ['ปาร์ตี้', '🎉', '#fff0ea', '#ffd7c9', '#a5492b', ['🎉', '🎈', '🎊']]
+];
+const STICKERS = ['', '💪', '🐻', '🐱', '🌞', '🏆', '😎', '🍀'];
+function drawDeco(cv, img, fr, sticker, big, small) {
+  const F = FRAMES[fr], W = 1080, pad = 78, band = 210, iw = W - pad * 2, ih = Math.round(iw * img.naturalHeight / img.naturalWidth), HH = pad + ih + band;
+  cv.width = W; cv.height = HH;
+  const g = cv.getContext('2d'), bg = g.createLinearGradient(0, 0, W, HH);
+  bg.addColorStop(0, F[2]); bg.addColorStop(1, F[3]); g.fillStyle = bg; g.fillRect(0, 0, W, HH);
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  g.fillStyle = '#fff'; rr(pad - 12, pad - 12, iw + 24, ih + 24, 40); g.fill();
+  g.save(); rr(pad, pad, iw, ih, 30); g.clip(); g.drawImage(img, pad, pad, iw, ih); g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const em = (t, x, y, sz, a) => { g.save(); g.translate(x, y); g.rotate(a); g.font = sz + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.fillStyle = '#000'; g.fillText(t, 0, 0); g.restore(); };
+  let k = 0; const put = (x, y) => { em(F[5][k % F[5].length], x, y, 44 + (k % 3) * 6, ((k * 37) % 50 - 25) / 60); k++; }; // วางเฉพาะบนขอบกรอบ
+  for (let i = 0; i < 7; i++) put(pad / 2 + 4 + i * (W - pad - 8) / 6, pad / 2 - 4);
+  const rows = Math.max(3, Math.round(ih / 190));
+  for (let i = 1; i <= rows; i++) { const y = pad / 2 + i * ih / (rows + 0.4); put(pad / 2 - 6, y); put(W - pad / 2 + 6, y); }
+  const cy = pad + ih + 88, room = sticker ? W - 330 : W - 130, cx = sticker ? 70 + room / 2 : W / 2;
+  g.fillStyle = F[4]; let sz = 60;
+  do { g.font = '700 ' + sz + 'px "Bai Jamjuree","Anuphan",sans-serif'; sz -= 3; } while (g.measureText(big).width > room && sz > 24);
+  g.fillText(big, cx, cy); g.font = '500 36px "Anuphan",sans-serif'; g.globalAlpha = .85; g.fillText(small, cx, cy + 62, room); g.globalAlpha = 1;
+  if (sticker) em(sticker, W - 145, cy + 26, 150, .12);
+}
+function decoSheet(photo, s, onTime) {
+  const saved = Number(store.get('hr_emp_frame') || 0), st = { f: FRAMES[saved] ? saved : 0, s: '' };
+  const big = s.kind === 'in' ? (onTime ? 'เข้างานตรงเวลา' : 'พร้อมลุยงานวันนี้') : 'เลิกงานแล้ว เย้!', small = (H.emp.nickname || H.emp.firstName) + ' · ' + thDate(s.date) + ' · ' + s.time + ' น.';
+  const img = new Image();
+  sheet(`<h2 style="font-size:20px">🎨 แต่งรูปเล่น</h2><p class="sub" style="margin:2px 0 0">รูปนี้เก็บในมือถือคุณเท่านั้น · HR เห็นรูปจริงที่ถ่าย</p>
+    <canvas class="dk-cv" id="dkCv" role="img" aria-label="รูปที่แต่งแล้ว"></canvas>
+    <div class="sub">กรอบ</div><div class="dk-row" id="dkF">${FRAMES.map((f, i) => `<button type="button" data-i="${i}"><b>${f[1]}</b>${f[0]}</button>`).join('')}</div>
+    <div class="sub">สติกเกอร์</div><div class="dk-row" id="dkS">${STICKERS.map(x => `<button type="button" data-s="${x}"><b>${x || '🚫'}</b>${x ? '' : 'ไม่ใส่'}</button>`).join('')}</div>
+    <button class="btn primary block" id="dkSave" disabled>📥 บันทึก / แชร์รูป</button><button class="btn ghost block" data-close>เสร็จแล้ว</button>`, box => {
+    const cv = $('#dkCv', box);
+    const paint = () => {
+      if (img.naturalWidth) drawDeco(cv, img, st.f, st.s, big, small);
+      box.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === st.f)));
+      box.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === st.s)));
+    };
+    $('#dkF', box).onclick = e => { const b = e.target.closest('[data-i]'); if (b) { st.f = Number(b.dataset.i); store.set('hr_emp_frame', String(st.f)); paint(); } };
+    $('#dkS', box).onclick = e => { const b = e.target.closest('[data-s]'); if (b) { st.s = b.dataset.s; paint(); } };
+    $('#dkSave', box).onclick = () => cv.toBlob(async blob => {
+      if (!blob) return toast('บันทึกรูปไม่ได้ ลองอีกครั้ง');
+      const name = 'checkin-' + s.date + '.jpg';
+      try {
+        const file = new File([blob], name, { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      const url = cv.toDataURL('image/jpeg', 0.9), o = document.createElement('div'); o.className = 'ph-big'; o.setAttribute('role', 'dialog');
+      o.innerHTML = `<img alt="รูปที่แต่งแล้ว" src="${url}"><p>กดค้างที่รูปเพื่อบันทึก หรือกดปุ่มดาวน์โหลด</p><div class="row"><a class="btn primary" download="${name}" href="${url}">ดาวน์โหลด</a><button class="btn" type="button">ปิด</button></div>`;
+      o.querySelector('button').onclick = () => o.remove(); document.body.appendChild(o);
+    }, 'image/jpeg', 0.92);
+    img.onload = async () => { paint(); $('#dkSave', box).disabled = false; try { await document.fonts.load('700 60px "Bai Jamjuree"', big); paint(); } catch (e) { /* ใช้ฟอนต์ของเครื่อง */ } };
+    paint(); img.src = photo;
   });
 }
 
@@ -708,12 +890,9 @@ async function saveCi() {
     if (!CI) return;
     CI.saving = false;
     if (r.ok) {
-      const s = r.saved; stopWatch(); closeSheet(); CI = null;
+      const shot = CI.photo, old = H.stars; stopWatch(); closeSheet(); CI = null;
       H = r.home; lastLoad = Date.now(); TAB = 'home'; render();
-      sheet(`<div class="center"><div style="font-size:52px">✅</div><h2>บันทึก${s.kind === 'in' ? 'เข้างาน' : 'ออกงาน'}แล้ว</h2>
-        <p class="clock num" style="margin:4px 0">${esc(s.time)} น.</p><p class="sub">${esc(thDate(s.date))}${s.siteName ? ' · ' + esc(s.siteName) : ''}</p>
-        ${s.inArea ? '<span class="chip ok">ในพื้นที่</span>' : '<div class="note warn">⚠ นอกพื้นที่ — HR จะตรวจรูปและตำแหน่ง</div>'}
-        <button class="btn primary block" data-close style="margin-top:14px">ตกลง</button></div>`);
+      doneSheet(r.saved, shot, old);
       return;
     }
     if (r.code === 'photo') { CI.photo = ''; return paintCi({ t: r.msg }); }
@@ -856,11 +1035,11 @@ async function viewHist() {
     if (TAB !== 'hist' || !$('#view')) return;
     if (!r.ok) { $('#view').innerHTML = `<section class="card"><div class="note bad">${esc(r.msg)}</div></section>`; return; }
     const by = {};
-    r.ci.forEach(c => { (by[c.date] = by[c.date] || []).push(c); });
+    r.ci.forEach(c => { const d = wdOf(c); (by[d] = by[d] || []).push(c); });
     const days = Object.keys(by).sort().reverse();
     $('#view').innerHTML = `<section class="card"><h3 style="font-size:17px">ลงเวลาย้อนหลัง 31 วัน</h3>
       <p class="sub" style="margin:2px 0 0">เฉพาะที่ลงผ่านแอป/LINE · เวลาจากเครื่องสแกนนิ้วดูกับ HR</p>
-      ${days.length ? days.map(d => `<div style="margin-top:12px"><b>${esc(thDate(d))}</b><ul class="tl">${by[d].slice().sort((a, b) => a.time < b.time ? -1 : 1).map(ciItem).join('')}</ul></div>`).join('') : '<p class="sub">ยังไม่มีรายการ</p>'}
+      ${days.length ? days.map(d => `<div style="margin-top:12px"><b>${esc(thDate(d))}</b><ul class="tl">${by[d].slice().sort((a, b) => a.date + a.time < b.date + b.time ? -1 : 1).map(ciItem).join('')}</ul></div>`).join('') : '<p class="sub">ยังไม่มีรายการ</p>'}
     </section>`;
     loadPhotos($('#view'));
     $('#view').onclick = bigPhoto;
@@ -877,7 +1056,7 @@ const Demo = {
       pinHash: store.get('hr_emp_demo_pin') || '', devices: JSON.parse(store.get('hr_emp_demo_dev') || '[]'), n: 0,
       emp: { firstName: 'สมชาย', lastName: 'ใจดี', nickname: 'ชาย', code: 'EMP001', position: 'พนักงานคลังสินค้า', dept: 'คลังสินค้า' },
       sites: [{ name: 'โกดังหลัก', lat: 13.7563, lng: 100.5018, radius: 150 }],
-      photos: {}, ci: [{ id: 'dci0a', kind: 'in', date: addDays(t, -2), time: '08:17', start: '08:00', late: 17, inArea: true, siteName: 'โกดังหลัก', dist: 18, status: 'ok', channel: 'web' }, { id: 'dci0b', kind: 'out', date: addDays(t, -2), time: '17:02', inArea: true, siteName: 'โกดังหลัก', dist: 22, status: 'ok', channel: 'web' }, { id: 'dci1', kind: 'in', date: addDays(t, -1), time: '07:52', start: '08:00', late: 0, inArea: true, siteName: 'โกดังหลัก', dist: 24, status: 'ok', channel: 'web' }, { id: 'dci2', kind: 'out', date: addDays(t, -1), time: '17:06', inArea: true, siteName: 'โกดังหลัก', dist: 31, status: 'ok', channel: 'web' }],
+      photos: {}, ci: [{ id: 'dci0a', kind: 'in', date: addDays(t, -2), time: '07:56', start: '08:00', late: 0, inArea: true, siteName: 'โกดังหลัก', dist: 18, status: 'ok', channel: 'web' }, { id: 'dci0b', kind: 'out', date: addDays(t, -2), time: '17:02', inArea: true, siteName: 'โกดังหลัก', dist: 22, status: 'ok', channel: 'web' }, { id: 'dci1', kind: 'in', date: addDays(t, -1), time: '07:52', start: '08:00', late: 0, inArea: true, siteName: 'โกดังหลัก', dist: 24, status: 'ok', channel: 'web' }, { id: 'dci2', kind: 'out', date: addDays(t, -1), time: '17:06', inArea: true, siteName: 'โกดังหลัก', dist: 31, status: 'ok', channel: 'web' }],
       leaves: [{ no: 'LV-0007', type: 'ลาป่วย', from: addDays(t, -9), to: addDays(t, -9), part: 'full', days: 1, status: 'approved', decidedBy: 'ธนา' }],
       ots: [{ no: 'OT-0012', date: addDays(t, -3), start: '17:30', end: '20:00', mins: 150, status: 'approved', decidedBy: 'ธนา' }],
       bal: [{ id: 'lt_sick', name: 'ลาป่วย', paidAll: false, quota: 30, used: 1, remaining: 29, pending: 0, unpaid: 0 }, { id: 'lt_personal', name: 'ลากิจ', quota: 3, used: 0, remaining: 3, pending: 0, unpaid: 0 },
@@ -885,11 +1064,20 @@ const Demo = {
     };
   },
   save() { store.set('hr_emp_demo_pin', this.db.pinHash); store.set('hr_emp_demo_dev', JSON.stringify(this.db.devices)); },
+  /* ดาวตัวอย่าง (ของจริงคิดที่เซิร์ฟเวอร์) */
+  stars(t) {
+    const mine = this.db.ci.filter(c => c.date === t), i = mine.filter(c => c.kind === 'in'), o = mine.filter(c => c.kind === 'out'), days = [];
+    for (let d = addDays(t, -7); d < t; d = addDays(d, 1)) if (dow(d) !== 0) days.push({ d, s: d === addDays(t, -7) ? [0, 1, 1] : [1, 1, 1], late: d === addDays(t, -7) ? 17 : 0, early: 0, fin: true, inN: 1, need: 1, out: false });
+    if (i.length && dow(t) !== 0) { const late = i[0].late || 0, fin = o.length > 0; days.push({ d: t, s: [late ? 0 : 1, fin ? 1 : null, fin ? (mine.every(c => c.inArea) ? 1 : 0) : null], late, early: 0, fin, inN: 1, need: 1, out: mine.some(c => !c.inArea) }); }
+    const x = days.filter(x => x.d === t)[0], ok = x && x.s[0] === 1 ? 1 : 0, bonus = ok ? 9 : 6, sum = { month: t.slice(0, 7), stars: 50 + bonus + (x ? x.s.filter(v => v === 1).length : 0), bonus, days: 18, onTime: 16 + ok, pct: 92.5, level: 'silver', streak: x && x.s[0] === 0 ? 0 : 4 + ok };
+    return { cfg: { bronze: 70, silver: 85, gold: 95, streak: 5, bonus: 3, minDays: 5, top: true }, sum, last: { month: addDays(t.slice(0, 8) + '01', -1).slice(0, 7), stars: 61, pct: 88, level: 'silver' }, days: days.slice(-7),
+      top: [{ n: 'ตัวอย่าง ก', rank: 1, stars: 71, pct: 98.1, level: 'gold' }, { n: 'ตัวอย่าง ข', rank: 2, stars: 66, pct: 96.3, level: 'gold' }, { n: 'ชาย', rank: 3, stars: sum.stars, pct: 92.5, level: 'silver', me: true }], lastTop: [] };
+  },
   home() {
     const d = this.db, t = localDay();
     return { ok: true, today: t, year: t.slice(0, 4), company: 'บริษัท เอ ดับเบิลยู ริช 288 จำกัด', emp: d.emp,
       day: { kind: dow(t) === 0 ? 'off' : 'work', kindText: dow(t) === 0 ? 'วันหยุดประจำสัปดาห์ของคุณ' : 'วันทำงาน', shift: { name: 'ปกติ', start: '08:00', end: '17:00', overnight: false }, leave: '', holiday: '' },
-      ci: d.ci.filter(c => c.date >= addDays(t, -1)).slice().reverse(), ciReady: true, balance: d.bal, leaves: d.leaves.slice().reverse(), ots: d.ots.slice().reverse(),
+      ci: d.ci.filter(c => c.date >= addDays(t, -1)).slice().reverse(), ciReady: true, night: null, stars: this.stars(t), balance: d.bal, leaves: d.leaves.slice().reverse(), ots: d.ots.slice().reverse(),
       limits: { leaveFrom: addDays(t, -30), otFrom: addDays(t, -14), otTo: addDays(t, 60), defaultOtStart: '17:00' } };
   },
   api(q) {
