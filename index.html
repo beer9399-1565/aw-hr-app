@@ -70,6 +70,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ci-btn{min-height:84px;border-radius:14px;border:0;font-weight:700;font-size:18px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .ci-btn small{font-weight:500;font-size:13px;opacity:.85}
 .ci-in{background:var(--ac);color:#fff}.ci-out{background:var(--ac-l);color:var(--ac-d)}
+.rd{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin-top:12px}
+.rd.now{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.rd .ci-btns{margin-top:8px}.rd .ci-btn{min-height:72px;font-size:17px}
+.rd:not(.now) .ci-btn:not(.done){opacity:.55}
+.ci-btn.done{background:var(--ok-l);color:#11692f}
 .tl{list-style:none;margin:10px 0 0;padding:0}
 .tl li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .tl li:first-child{border-top:0}
@@ -171,7 +176,7 @@ const GAS = !!(window.google && google.script && google.script.run);
    (หน้า script.google.com เปิดไม่ได้ในมือถือบางเครื่องที่ล็อกอิน Google ไว้หลายบัญชี) */
 const API = ((document.querySelector('meta[name="hr-api"]') || {}).content || '').trim();
 const LIVE = GAS || !!API;
-const APP_VER = '2026-12-22c'; // เลขเวอร์ชันหน้าแอป (ส่งไปกับการบันทึกเช็คอิน ให้รู้ว่ามือถือใช้หน้าเวอร์ชันไหน)
+const APP_VER = '2026-12-26a'; // เลขเวอร์ชันหน้าแอป (ส่งไปกับการบันทึกเช็คอิน ให้รู้ว่ามือถือใช้หน้าเวอร์ชันไหน)
 let U = '', DK = '';
 const dkKey = () => 'hr_emp_dk_' + U.slice(0, 12);
 function readU() {
@@ -348,9 +353,9 @@ function viewHome() {
     <section class="card">
       <div class="row"><div class="sp"><div class="sub">เวลาตอนนี้</div><div class="clock num" id="clk"></div></div>${dayChip}</div>
       <div class="sub">เวลางาน${sh.name ? ' (' + esc(sh.name) + ')' : ''} ${two ? 'รอบ 1 ' + esc(sh.start) + '–' + esc(sh.r1End) + ' น. · รอบ 2 ' + esc(sh.r2Start) + '–' + esc(sh.end) + ' น.' : esc(sh.start) + '–' + esc(sh.end) + ' น.'}${sh.overnight ? ' (เลิกงานวันถัดไป)' : ''}</div>
-      ${H.ciReady ? `<div class="ci-btns">
+      ${H.ciReady ? `${two ? roundBox(1) + roundBox(2) : `<div class="ci-btns">
         <button class="ci-btn ci-in" data-ci="in">🟢 เข้างาน<small>ถ่ายรูป + ตำแหน่ง</small></button>
-        <button class="ci-btn ci-out" data-ci="out">🔴 ออกงาน<small>ถ่ายรูป + ตำแหน่ง</small></button></div>
+        <button class="ci-btn ci-out" data-ci="out">🔴 ออกงาน<small>ถ่ายรูป + ตำแหน่ง</small></button></div>`}
         <p class="sub" style="margin:10px 0 0">${hint}</p>`
       : '<div class="note warn">ยังเช็คอินไม่ได้ HR ยังไม่ได้ตั้งจุดเช็คอิน</div>'}
     </section>
@@ -366,10 +371,64 @@ function viewHome() {
   loadPhotos($('#view'));
   $('#view').onclick = ev => {
     if (bigPhoto(ev)) return;
-    const c = ev.target.closest('[data-ci]'); if (c) return startCi(c.dataset.ci);
+    const c = ev.target.closest('[data-ci]'); if (c) return askCi(c.dataset.ci, Number(c.dataset.r) || 0);
     const g = ev.target.closest('[data-go]'); if (g) { TAB = g.dataset.go; render(); }
     const x = ev.target.closest('[data-a2hs]'); if (x) { store.set('hr_emp_a2hs', '1'); x.closest('section').remove(); }
   };
+}
+/* ---- รอบงาน + เตือนก่อนออกงาน ---- */
+const hmin = t => { const p = String(t || '').split(':').map(Number); return p.length > 1 && isFinite(p[0]) && isFinite(p[1]) ? p[0] * 60 + p[1] : null; };
+/** วันที่และเวลาไทยตอนนี้ (อิงนาฬิกาเซิร์ฟเวอร์ เผื่อมือถือตั้งเวลาผิด) */
+function thaiNow() {
+  const t = new Date(Date.now() + (H.now ? H.now - lastLoad : 0) + 7 * 3600000);
+  return { date: t.toISOString().slice(0, 10), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
+}
+/** เวลางานวันนี้เป็นนาที · m = เวลาตอนนี้นับจากเที่ยงคืนของวันทำงาน (กะข้ามคืนเลยเที่ยงคืน +1440) · day = วันทำงาน · cut = เวลาแบ่งรอบ 1/รอบ 2 (เท่ากับที่ระบบ HR ใช้) */
+function shiftNow() {
+  const sh = H.day.shift, n = thaiNow(), s = hmin(sh.start), up = x => x + (x < s ? 1440 : 0);
+  const early = !!sh.overnight && n.min < s - 240;
+  const r = { sh, s, end: hmin(sh.end) + (sh.overnight ? 1440 : 0), m: n.min + (early ? 1440 : 0), day: early ? addDays(n.date, -1) : n.date, two: !!(sh.r1End && sh.r2Start) };
+  if (r.two) { r.r1End = up(hmin(sh.r1End)); r.cut = (r.r1End + up(hmin(sh.r2Start))) / 2; r.round = r.m < r.cut ? 1 : 2; }
+  return r;
+}
+/** เวลาที่ลงไว้แล้วของวันทำงานนี้ (ไม่รวมที่ HR ไม่นับ) · r = 0 ทั้งวัน / 1 / 2 · เข้า = ครั้งแรก, ออก = ครั้งล่าสุด */
+function punched(w, kind, r) {
+  const xs = H.ci.filter(c => c.kind === kind && c.status !== 'rejected').map(c => {
+    const m = hmin(c.time);
+    return c.date === w.day && !(w.sh.overnight && m < w.s - 240) ? { c, m } : w.sh.overnight && c.date === addDays(w.day, 1) && m < w.s - 240 ? { c, m: m + 1440 } : null;
+  }).filter(x => x && (!r || (x.m < w.cut) === (r === 1))).sort((a, b) => a.m - b.m);
+  const x = kind === 'in' ? xs[0] : xs[xs.length - 1];
+  return x ? x.c : null;
+}
+function roundBox(r) {
+  const w = shiftNow(), sh = w.sh;
+  const btn = (kind, ic, t) => { const c = punched(w, kind, r); return `<button class="ci-btn ${c ? 'done' : 'ci-' + kind}" data-ci="${kind}" data-r="${r}">${c ? '✅' : ic} ${t}<small>${c ? 'บันทึกแล้ว ' + esc(c.time) + ' น.' : 'ถ่ายรูป + ตำแหน่ง'}</small></button>`; };
+  return `<div class="rd ${w.round === r ? 'now' : ''}"><div class="row"><b class="sp">รอบ ${r} · ${esc(r === 1 ? sh.start + '–' + sh.r1End : sh.r2Start + '–' + sh.end)} น.</b>${w.round === r ? '<span class="chip">รอบนี้</span>' : ''}</div>
+    <div class="ci-btns">${btn('in', '🟢', 'เข้ารอบ ' + r)}${btn('out', '🔴', 'ออกรอบ ' + r)}</div></div>`;
+}
+/** กดเข้า/ออกงาน: เช็กรอบและเวลาก่อนเปิดกล้อง
+ *  ออกก่อนเวลา หรือออกซ้ำ = เตือน 1 ครั้ง แล้วกดยืนยันจึงถ่ายได้ (ไม่บล็อก) */
+async function askCi(kind, r) {
+  if (thaiNow().date !== H.today) await reload(true); // เปิดแอปค้างข้ามวัน → โหลดเวลางานของวันนี้ก่อน
+  const w = shiftNow(), sh = w.sh, d = H.day;
+  if (w.two && r && r !== w.round) {
+    const hh = String(Math.floor(w.cut / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(w.cut % 60)).padStart(2, '0');
+    return sheet(`<div class="center"><div style="font-size:46px">🕒</div><h2 style="font-size:20px">${r === 2 ? 'ยังไม่ถึงรอบ 2' : 'เลยเวลารอบ 1 แล้ว'}</h2>
+      <p class="sub">${r === 2 ? 'รอบ 2 เริ่ม ' + esc(sh.r2Start) + ' น. · กดช่องรอบ 2 ได้ตั้งแต่ ' + hh + ' น.' : 'ถ้าลืมกดรอบ 1 แจ้ง HR ให้แก้เวลาให้ · ตอนนี้ใช้ช่องรอบ 2'}</p>
+      <button class="btn primary block" data-close style="margin-top:14px">ตกลง</button></div>`, null, () => render());
+  }
+  if (kind !== 'out') return startCi(kind);
+  const rd = w.two ? w.round : 0, name = rd ? 'ออกรอบ ' + rd : 'ออกงาน', endT = rd === 1 ? sh.r1End : sh.end, left = (rd === 1 ? w.r1End : w.end) - w.m;
+  const lv = d.leave || '', half = lv.includes(PART.am) || (rd === 1 && lv.includes(PART.pm)); // ลาครึ่งวันที่ยังต้องทำงานถึงเวลาเลิกของช่วงนี้
+  const early = (d.kind === 'work' || d.kind === 'unscheduled') && (!lv || half) && left > 0;
+  const prev = punched(w, 'out', rd);
+  if (!early && !prev) return startCi(kind);
+  sheet(`<div class="center"><div style="font-size:46px">⚠️</div>
+    <h2 style="font-size:21px">${early ? 'ยังไม่ถึงเวลา' + name : 'คุณกด' + name + 'ไปแล้ว'}</h2>
+    ${early ? `<p style="margin:6px 0">เวลา${name}${rd ? ' ' : ''}ของคุณคือ <b>${esc(endT)} น.</b><br>เหลืออีก <b style="color:var(--bad)">${esc(minText(left))}</b></p>` : ''}
+    ${prev ? `<div class="note warn">${early ? 'วันนี้คุณกด' + name + 'ไปแล้วเมื่อ ' : 'บันทึกไว้แล้วเมื่อ '}<b>${esc(prev.time)} น.</b> · ถ้าถ่ายใหม่ ระบบจะใช้เวลาล่าสุด</div>` : ''}
+    <button class="btn primary block" data-close style="margin-top:14px">${early ? 'ยังไม่' + name : 'ไม่ถ่ายซ้ำ'}</button>
+    <button class="btn block" id="outGo" style="margin-top:8px">${prev && !early ? 'ถ่ายใหม่อีกครั้ง' : 'ยืนยัน' + name + (rd ? ' ' : '') + 'ตอนนี้'}</button></div>`, box => { $('#outGo', box).onclick = () => startCi('out'); });
 }
 let clkTimer = 0;
 function tick() {
